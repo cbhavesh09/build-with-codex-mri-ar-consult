@@ -1,0 +1,33 @@
+# Codex evidence pack
+
+## Understand and Plan
+
+- Task. Define the doctor and patient workflows, choose a deployment architecture, convert it into release criteria, and identify a candidate MRI case.
+- Capability and fit. Used Codex chat for scope and architecture decisions, web lookup to check official challenge, deployment, and dataset sources, and workspace editing to preserve the decisions for implementation.
+- Model and reasoning effort. The exact settings used for this work are unknown.
+- Evidence. [Repository instructions](../AGENTS.md), [project plan and acceptance criteria](project-plan.md), and [TCIA MRI and annotation source](https://www.cancerimagingarchive.net/collection/ucsf-pdgm/).
+- Status. Phase 1 documents drafted. Workshop attendance was 2 December 2026 and the submission deadline is 2 January 2027. Codex checked Google's [ARCore supported device list](https://developers.google.com/ar/devices) for the Redmi Note 9 Pro. Exact case and reference assets and physical Android placement results are pending.
+
+## Build and Test
+
+- Task. Build a synthetic WebXR placement prototype before bringing in scan assets.
+- Capability and fit. Used Codex workspace editing to implement one shared Three.js scene and shell tooling to install dependencies, check types, and build the static bundle.
+- Model and reasoning effort. Unknown.
+- Evidence. [Viewer code](../src/viewer.ts) and [run and device smoke-test steps](../README.md).
+- Verification. The TypeScript check and Vite production build passed. Browser interaction and physical Android placement still need runtime verification.
+
+### Finding coordinates
+
+- Task. Use one synthetic scan-space finding for both its mesh marker and its location on a scan grid.
+- Capability and fit. Codex used workspace editing to share the transform code with the viewer and Node tests to check an axis reflection, axis reordering, and a singular transform.
+- Model and reasoning effort. Unknown.
+- Evidence. [Coordinate mapping](../src/coordinates.ts), [synthetic case](../src/demo-case.ts), and [automated tests](../tests/coordinates.test.ts).
+- Verification scope. The tests cover the transform math with synthetic inputs. Real MRI alignment and device interaction remain pending.
+
+## Automate
+
+- Task. Prepare pull-request checks and GitHub Pages publishing for the Android HTTPS preview.
+- Capability and fit. Codex checked GitHub's deployment documentation, authored the workflow, and used shell commands to verify the equivalent test and build steps locally.
+- Model and reasoning effort. Unknown.
+- Evidence. [GitHub Actions workflow](../.github/workflows/pages.yml) and [Pages setup](../README.md#publish-the-https-preview).
+- Status. GitHub-hosted execution and HTTPS verification require the public repository and Pages setup.
