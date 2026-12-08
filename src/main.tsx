@@ -34,8 +34,8 @@ function App() {
     setStarting(true);
     try {
       await viewer.current?.startAR();
-    } catch {
-      setStatus('Could not start AR. Check camera permission and Google Play Services for AR.');
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not start AR.');
     } finally {
       setStarting(false);
     }

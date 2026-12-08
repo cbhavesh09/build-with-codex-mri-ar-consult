@@ -36,3 +36,9 @@
 
 - Published the synthetic placement prototype from commit `ee31948` to the [public HTTPS preview](https://cbhavesh09.github.io/build-with-codex-mri-ar-consult/) and verified an unauthenticated HTTP 200 response.
 - The Redmi Note 9 Pro placement test and the annotated MRI release remain pending.
+
+### Android startup follow-up
+
+- The user reported that AR briefly opened and closed on a Redmi Note 9 Pro in Chrome and Brave with permissions granted.
+- Codex inspected the installed Three.js source and found that it requested `local-floor` by default, although the app had not negotiated that feature. The viewer now explicitly uses `local`; tabletop placement still uses the hit-test pose.
+- The browser now identifies the failing startup stage if AR cannot open. Physical retest is pending. Model and reasoning effort are unknown.

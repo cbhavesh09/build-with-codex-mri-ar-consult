@@ -10,6 +10,9 @@ export function createViewer(
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.xr.enabled = true;
+  // Three.js defaults to local-floor, which our session does not request.
+  // Table height and orientation already come from the hit-test pose.
+  renderer.xr.setReferenceSpaceType('local');
   const scene = new THREE.Scene();
   const background = new THREE.Color('#1b2a3c');
   scene.background = background;
@@ -102,7 +105,12 @@ export function createViewer(
   return {
     async startAR() {
       if (!navigator.xr || session) return;
-      const active = await navigator.xr.requestSession('immersive-ar', { requiredFeatures: ['hit-test'] });
+      let active: XRSession;
+      try {
+        active = await navigator.xr.requestSession('immersive-ar', { requiredFeatures: ['hit-test'] });
+      } catch (error) {
+        throw startupError('opening the AR session', error);
+      }
       session = active;
       active.addEventListener('end', () => {
         source?.cancel();
@@ -133,6 +141,7 @@ export function createViewer(
         }
         place();
       });
+      let stage = 'starting tabletop tracking';
       try {
         const viewerSpace = await active.requestReferenceSpace('viewer');
         source = await active.requestHitTestSource?.({ space: viewerSpace });
@@ -140,10 +149,11 @@ export function createViewer(
         scene.background = null;
         model.visible = false;
         controls.enabled = false;
+        stage = 'starting the 3D renderer';
         await renderer.xr.setSession(active);
       } catch (error) {
         if (session === active) await active.end().catch(() => {});
-        throw error;
+        throw startupError(stage, error);
       }
     },
     dispose() {
@@ -162,4 +172,9 @@ export function createViewer(
       renderer.dispose();
     },
   };
+}
+
+function startupError(stage: string, cause: unknown) {
+  const details = cause instanceof Error ? ` (${cause.name}: ${cause.message})` : '';
+  return new Error(`AR stopped while ${stage}${details}.`, { cause });
 }
