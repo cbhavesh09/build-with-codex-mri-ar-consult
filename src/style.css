@@ -7,3 +7,5 @@ canvas { display: block; width: 100%; height: min(55vh, 540px); min-height: 240p
 .actions { display: flex; align-items: center; gap: 1rem; margin-top: 1rem; }
 button { flex: none; border: 0; border-radius: 6px; padding: .65rem .9rem; background: #a5e6dc; color: #10262c; font: inherit; font-weight: 650; }
 button:disabled { opacity: .55; }
+a { color: #a5e6dc; }
+.slice-canvas { height: min(70vh, 650px); min-height: 330px; }

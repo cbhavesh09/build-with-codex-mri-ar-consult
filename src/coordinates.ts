@@ -4,7 +4,7 @@ export type Point3 = readonly [number, number, number];
 
 // Case manifests store row-major affine matrices. Three.js .set() accepts
 // that order even though its internal storage is column-major.
-type Affine = Parameters<Matrix4['set']>;
+export type Affine = Parameters<Matrix4['set']>;
 
 function affine(values: Affine) {
   if (

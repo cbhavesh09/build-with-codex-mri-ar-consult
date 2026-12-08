@@ -1,32 +1,68 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { Group, Mesh, MeshStandardMaterial } from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createViewer } from './viewer';
-import { demoCoordinates, demoFinding } from './demo-case';
+import { caseBase, loadCase, type MriCase } from './mri-case';
+import { Slices } from './slices';
 import './style.css';
 
 function App() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const viewer = useRef<ReturnType<typeof createViewer>>(null);
   const [supported, setSupported] = useState(false);
-  const [status, setStatus] = useState('Drag to rotate. Scroll or pinch to zoom.');
+  const [status, setStatus] = useState('Loading the MRI case…');
   const [starting, setStarting] = useState(false);
-  const [findingSelected, setFindingSelected] = useState(false);
+  const [mriCase, setMriCase] = useState<MriCase>();
+  const [selection, setSelection] = useState(0);
 
   useEffect(() => {
-    let cancelled = false;
-    try {
-      viewer.current = createViewer(canvas.current!, setStatus, () => setFindingSelected(true));
-    } catch {
-      setStatus('This browser could not start the 3D viewer.');
-      return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const anatomy = new Group();
+    const brainMaterial = new MeshStandardMaterial({
+      color: '#99becb', transparent: true, opacity: 0.28, depthWrite: false,
+    });
+    const tumorMaterial = new MeshStandardMaterial({ color: '#ff793b', roughness: 0.75 });
+    async function addMesh(file: string, material: MeshStandardMaterial, renderOrder: number) {
+      const response = await fetch(`${caseBase}${file}`, { signal });
+      if (!response.ok) throw new Error('Could not download the MRI mesh.');
+      const gltf = await new GLTFLoader().parseAsync(await response.arrayBuffer(), caseBase);
+      gltf.scene.traverse((object) => {
+        if (!(object instanceof Mesh)) return;
+        if (signal.aborted) object.geometry.dispose();
+        const materials = Array.isArray(object.material) ? object.material : [object.material];
+        materials.forEach((original) => original.dispose());
+        object.material = material;
+        object.renderOrder = renderOrder;
+      });
+      if (!signal.aborted) anatomy.add(gltf.scene);
     }
+    void Promise.all([
+      loadCase(signal),
+      addMesh('brain.glb', brainMaterial, 1),
+      addMesh('tumor.glb', tumorMaterial, 0),
+    ]).then(([data]) => {
+      if (signal.aborted) return;
+      viewer.current = createViewer(
+        canvas.current!, setStatus, () => setSelection((value) => value + 1),
+        anatomy, data.coordinates.toMesh(data.finding),
+      );
+      setMriCase(data);
+      setStatus('Drag to rotate. Scroll or pinch to zoom.');
+    }).catch(() => {
+      if (!signal.aborted) setStatus('Could not load the MRI case or start the 3D viewer.');
+    });
     void navigator.xr?.isSessionSupported('immersive-ar')
-      .then((available) => { if (!cancelled) setSupported(available); })
+      .then((available) => { if (!signal.aborted) setSupported(available); })
       .catch(() => {});
     return () => {
-      cancelled = true;
+      controller.abort();
       viewer.current?.dispose();
       viewer.current = null;
+      anatomy.traverse((object) => { if (object instanceof Mesh) object.geometry.dispose(); });
+      brainMaterial.dispose();
+      tumorMaterial.dispose();
     };
   }, []);
 
@@ -45,20 +81,17 @@ function App() {
     <main>
       <header>
         <h1>Brain Scan Viewer</h1>
-        <p>Tabletop placement prototype using a synthetic model.</p>
+        <p>Annotated MRI case UCSF-PDGM-0004</p>
       </header>
       <canvas ref={canvas} aria-label="Interactive 3D model with a finding marker" />
       <div className="actions">
-        <button disabled={!supported || starting} onClick={() => void startAR()}>View in AR</button>
+        <button disabled={!mriCase || !supported || starting} onClick={() => void startAR()}>View in AR</button>
         <span>{supported ? 'Point at a table and tap to place.' : 'AR requires a compatible device and browser over HTTPS.'}</span>
       </div>
       <p role="status">{status}</p>
-      <button onClick={() => setFindingSelected(true)}>Inspect sample marker</button>
-      {findingSelected && (
-        <p aria-live="polite">
-          Synthetic scan voxel (i, j, k): {demoCoordinates.toVoxel(demoFinding).join(', ')}.
-        </p>
-      )}
+      <button disabled={!mriCase} onClick={() => setSelection((value) => value + 1)}>Inspect annotated finding</button>
+      {!!selection && mriCase && <Slices finding={mriCase.finding} selection={selection} />}
+      <p>Source annotation and MRI from <a href="https://doi.org/10.7937/tcia.bdgf-8v37">UCSF-PDGM via The Cancer Imaging Archive</a> (CC BY 4.0).</p>
     </main>
   );
 }

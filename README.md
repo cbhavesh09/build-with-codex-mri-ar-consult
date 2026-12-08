@@ -1,6 +1,6 @@
 # Brain Scan Viewer
 
-The first prototype uses a synthetic model to test interactive 3D and tabletop AR. See the [project plan](docs/project-plan.md) and [Codex evidence pack](docs/codex-evidence.md).
+Explore one annotated brain MRI in interactive 3D, on the original slices, or in tabletop AR. See the [project plan](docs/project-plan.md) and [Codex evidence pack](docs/codex-evidence.md).
 
 ## Run locally
 
@@ -11,13 +11,26 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open the localhost URL printed by Vite. Drag to rotate and scroll or pinch to zoom. Click the orange marker or use **Inspect sample marker** to see its coordinates on the synthetic scan grid. Run `pnpm test` (Node.js 24) for the coordinate tests and `pnpm build` for a type check and a static build in `dist/`.
+Open the localhost URL printed by Vite. Drag to rotate and scroll or pinch to zoom. Tap the yellow marker or use **Inspect annotated finding** to open the axial, coronal, and sagittal MRI views centered on the finding. The orange 3D surface and the warm-colored slice overlay come from the same supplied annotation. Run `pnpm test` (Node.js 24) for the coordinate tests and `pnpm build` for a type check and a static build in `dist/`.
 
 ## Redmi Note 9 Pro smoke test
 
-Use the app's HTTPS URL in Chrome with Google Play Services for AR installed and enabled. Select **View in AR**, allow camera access, aim at a table until the placement ring appears, and tap. Walk around the model to check that it stays in place and that the orange marker stays on it. Tap another detected location to reposition. Exit AR and verify that drag and zoom work in the browser again.
+Use the app's HTTPS URL in Chrome with Google Play Services for AR installed and enabled. Select **View in AR**, allow camera access, aim at a table until the placement ring appears, and tap. Walk around the model to check that it stays in place and that the yellow marker stays on it. Tap another detected location to reposition. Tap the finding and exit AR to check the linked MRI slices.
 
-Physical phone verification is pending.
+Physical phone verification of the MRI case is pending. The prior synthetic build passed the user's Redmi startup retest.
+
+## Sample provenance and preparation
+
+UCSF Preoperative Diffuse Glioma MRI (UCSF-PDGM), case UCSF-PDGM-0004, from the University of California, San Francisco, via The Cancer Imaging Archive, [DOI 10.7937/tcia.bdgf-8v37](https://doi.org/10.7937/tcia.bdgf-8v37). The images and annotations are distributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+We used the T1c volume and supplied segmentation from the [pinned UCSF-PDGM v5 mirror](https://huggingface.co/datasets/MedOtter/UCSF-PDGM/tree/e9372219cf1cd2fdd52260cd45f7514b4aa7638e/UCSF-PDGM-0004). The volumes are copied as provided. The viewer uses derived GLB surfaces from the skull-stripped MRI foreground and the union of the segmentation labels. The surfaces are smoothed and intended for visual orientation. The original voxel mask remains the source for slices.
+
+To reproduce the export, download those two NIfTI files and run the preprocessing script locally:
+
+```sh
+python -m pip install nibabel==5.5.0 numpy==2.5.5 scipy==1.18.1 scikit-image==0.26.0 trimesh==5.2.2
+python scripts/prepare_case.py case-input/UCSF-PDGM-0004_T1c.nii.gz case-input/UCSF-PDGM-0004_tumor_segmentation.nii.gz public/cases/ucsf-0004
+```
 
 ## Publish the HTTPS preview
 

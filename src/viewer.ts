@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { demoCoordinates, demoFinding } from './demo-case';
+import type { Point3 } from './coordinates';
 
 export function createViewer(
   canvas: HTMLCanvasElement,
   setStatus: (status: string) => void,
   selectFinding: () => void,
+  anatomy: THREE.Group,
+  markerPosition: Point3,
 ) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
@@ -23,19 +25,13 @@ export function createViewer(
   controls.update();
 
   const model = new THREE.Group();
-  const brainGeometry = new THREE.SphereGeometry(1, 32, 24);
-  const brainMaterial = new THREE.MeshStandardMaterial({ color: '#99becb', roughness: 0.8 });
-  for (const side of [-1, 1]) {
-    const hemisphere = new THREE.Mesh(brainGeometry, brainMaterial);
-    hemisphere.position.set(side * 0.045, 0.082, 0);
-    hemisphere.scale.set(0.052, 0.067, 0.105);
-    model.add(hemisphere);
-  }
+  model.add(anatomy);
   const marker = new THREE.Mesh(
-    new THREE.SphereGeometry(0.012, 16, 12),
-    new THREE.MeshBasicMaterial({ color: '#ff793b' }),
+    new THREE.SphereGeometry(0.004, 16, 12),
+    new THREE.MeshBasicMaterial({ color: '#fff09b', depthTest: false }),
   );
-  marker.position.fromArray(demoCoordinates.toMesh(demoFinding));
+  marker.position.fromArray(markerPosition);
+  marker.renderOrder = 3;
   model.add(marker);
   scene.add(model, new THREE.HemisphereLight(0xffffff, 0x506078, 2.5));
 
@@ -163,8 +159,6 @@ export function createViewer(
       void session?.end().catch(() => {});
       renderer.setAnimationLoop(null);
       controls.dispose();
-      brainGeometry.dispose();
-      brainMaterial.dispose();
       marker.geometry.dispose();
       marker.material.dispose();
       reticle.geometry.dispose();

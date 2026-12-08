@@ -42,3 +42,11 @@
 - The user reported that AR briefly opened and closed on a Redmi Note 9 Pro in Chrome and Brave with permissions granted.
 - Codex inspected the installed Three.js source and found that it requested `local-floor` by default, although the app had not negotiated that feature. The viewer now explicitly uses `local`; tabletop placement still uses the hit-test pose.
 - The browser now identifies the failing startup stage if AR cannot open. The user confirmed that the [updated preview](https://cbhavesh09.github.io/build-with-codex-mri-ar-consult/?check=6695040) worked on their Redmi Note 9 Pro after commit `6695040`. The retest was reported by the user. Individual placement and marker interaction steps were not reported separately. Model and reasoning effort are unknown.
+
+### First annotated MRI case
+
+- Task. Prepare a publishable MRI case, derive brain and tumor meshes, and link the 3D finding to the source slices.
+- Capability and fit. Codex used web lookup for provenance, shell tools to fetch the pinned sample and verify its NIfTI geometry, and workspace editing to integrate NiiVue and retain Three.js WebXR.
+- Model and reasoning effort. Unknown.
+- Evidence. [Case provenance](../README.md#sample-provenance-and-preparation), [export script](../scripts/prepare_case.py), and [slice view](../src/slices.tsx).
+- Verification. The 240 × 240 × 155 MRI and mask share an affine. The selected voxel (164, 151, 107) is inside label 1. Coordinate tests, TypeScript, and the production build passed. The Redmi MRI interaction retest is pending.
