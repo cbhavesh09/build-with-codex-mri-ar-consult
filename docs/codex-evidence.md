@@ -30,4 +30,9 @@
 - Capability and fit. Codex checked GitHub's deployment documentation, authored the workflow, and used shell commands to verify the equivalent test and build steps locally.
 - Model and reasoning effort. Unknown.
 - Evidence. [GitHub Actions workflow](../.github/workflows/pages.yml) and [Pages setup](../README.md#publish-the-https-preview).
-- Status. GitHub-hosted execution and HTTPS verification require the public repository and Pages setup.
+- Verification. GitHub Actions passed the frozen install, coordinate tests, production build, and Pages deployment in [run 48064087385](https://github.com/cbhavesh09/build-with-codex-mri-ar-consult/actions/runs/48064087385).
+
+## Ship
+
+- Published the synthetic placement prototype from commit `ee31948` to the [public HTTPS preview](https://cbhavesh09.github.io/build-with-codex-mri-ar-consult/) and verified an unauthenticated HTTP 200 response.
+- The Redmi Note 9 Pro placement test and the annotated MRI release remain pending.
