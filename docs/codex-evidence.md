@@ -94,3 +94,11 @@
 - Capability and fit. Codex reviewed the packaged case and the existing Actions test entry point, then added a regression check for the published GLB files and the required reference copyright notice. This catches missing or truncated mesh exports and a missing notice before Pages publication.
 - Model and reasoning effort. Unknown.
 - Evidence. [Release asset checks](../tests/mri-case.test.ts), [judge walkthrough](../README.md#judge-walkthrough), and [deployment pipeline](../.github/workflows/pages.yml).
+
+### Local CT import
+
+- Task. Convert a standard CT series locally and open the resulting volume in the browser. Use a generated phantom until a real CT series is cleared for redistribution.
+- Capability and fit. Codex checked data and model sources, implemented DICOM geometry and intensity conversion with Python, reused the browser slice renderer, and added automated checks for reverse file order, Hounsfield units, orientation, and missing slices.
+- Model and reasoning effort. Unknown.
+- Evidence. [Importer](../scripts/import_ct.py), [synthetic DICOM fixture and tests](../tests/test_import_ct.py), and [local CT instructions](../README.md#import-ct-locally).
+- Status. A real CT series, CT-derived 3D geometry, and tumor inference remain separate from the synthetic CT milestone. MONAI's pretrained BraTS model requires four MRI sequences and is a candidate for a free local MRI experiment on appropriately licensed evaluation data.

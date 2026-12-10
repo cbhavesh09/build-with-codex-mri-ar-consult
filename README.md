@@ -11,6 +11,18 @@ Explore one annotated brain MRI in interactive 3D, on the original slices, or in
 
 The demo uses one publicly licensed sample and its existing tumor annotation. It does not upload or diagnose scans.
 
+## Import CT locally
+
+Start with a complete conventional single-frame CT DICOM series. At present the importer expects parallel slices on a regular grid and uncompressed pixel data with linear Hounsfield-unit conversion. It rejects mixed geometry, gaps, and in-plane shifts. For folders with multiple series, use the series UID shown by the importer.
+
+```sh
+python -m pip install nibabel==5.5.0 numpy==2.5.5 pydicom==3.0.2
+python scripts/import_ct.py path/to/dicom-slices local-ct.nii.gz
+python -m unittest discover -s tests -p 'test_import_ct.py'
+```
+
+Under **CT viewer**, choose **Open local CT (.nii.gz)** and select the converted volume. The browser uses a local file URL. It also includes a synthetic CT phantom generated from the DICOM test fixture. The CT viewer currently shows three slice planes. The 3D and AR views are for the annotated MRI case.
+
 ## Run locally
 
 With Node.js and pnpm installed, run:

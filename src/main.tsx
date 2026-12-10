@@ -25,6 +25,8 @@ function App() {
   const [referenceAvailable, setReferenceAvailable] = useState(false);
   const [compare, setCompare] = useState(false);
   const [showInside, setShowInside] = useState(true);
+  const [ctSource, setCtSource] = useState<string | File>();
+  const [ctRevision, setCtRevision] = useState(0);
   const caseSurface = useRef<MeshStandardMaterial>(null);
 
   useEffect(() => {
@@ -250,6 +252,25 @@ function App() {
       {consultation && <Consultation />}
       {!!selection && mriCase && <Slices finding={mriCase.finding} selection={selection} />}
       <p>Source annotation and MRI from <a href="https://doi.org/10.7937/tcia.bdgf-8v37">UCSF-PDGM via The Cancer Imaging Archive</a> (CC BY 4.0).</p>
+      <section aria-labelledby="ct-heading">
+        <h2 id="ct-heading">CT viewer</h2>
+        <p>Try the synthetic CT sample or open a local CT volume converted by the DICOM import script.</p>
+        <div className="actions">
+          <button onClick={() => { setCtSource(`${import.meta.env.BASE_URL}cases/ct-phantom/scan.nii.gz`); setCtRevision((n) => n + 1); }}>Open synthetic CT sample</button>
+          <label>
+            Open local CT (.nii.gz){' '}
+            <input type="file" accept=".gz" onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              if (!file) return;
+              setCtSource(file);
+              setCtRevision((n) => n + 1);
+              event.currentTarget.value = '';
+            }} />
+          </label>
+          {ctSource && <button onClick={() => setCtSource(undefined)}>Close CT</button>}
+        </div>
+        {ctSource && <Slices key={ctRevision} ctSource={ctSource} />}
+      </section>
     </main>
   );
 }
