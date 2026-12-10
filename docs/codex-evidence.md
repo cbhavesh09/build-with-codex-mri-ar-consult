@@ -109,3 +109,10 @@
 - Capability and fit. Codex verified the source license and checksum, used Python to crop the superior skull and derive a bone-threshold mesh, and added a local file picker for the interactive surface. The export produced 256 × 256 × 35 voxels and a 94,924-triangle surface.
 - Model and reasoning effort. Unknown.
 - Evidence. [Source and reproduction steps](../README.md#real-head-ct-reconstruction) and [surface exporter](../scripts/prepare_ct_surface.py). The real scan and derived assets are kept in local ignored storage. The annotated MRI remains the tumor example.
+
+### CPU MRI segmentation experiment
+
+- Task. Check whether a free pretrained model can segment one annotated MRI locally.
+- Capability and fit. Codex inspected the official MONAI bundle, implemented its channel order and nonzero per-sequence normalization, ran a CPU sliding-window experiment, and compared the thresholded prediction with the supplied mask.
+- Model and reasoning effort. The Codex model and reasoning effort are unknown. The imaging model was MONAI BraTS SegResNet, checkpoint revision `370f7f9d062745fbac445e7fe6d6616d35df04ec`.
+- Evidence. [Reproduction and metrics](../README.md#local-mri-segmentation-experiment) and [experiment script](../scripts/segment_mri_experiment.py). Whole-tumor Dice was 0.911 on UCSF-PDGM-0004. The 63.5-second CPU run is a one-case feasibility check.

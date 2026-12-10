@@ -33,6 +33,18 @@ Source: Hunold, A., Güllmar, D., and Haueisen, J. (2019), [CT Dataset of a Huma
 python scripts/prepare_ct_surface.py case-input/PhantomCT.nii case-input/head-ct --superior-slices 70
 ```
 
+### Local MRI segmentation experiment
+
+The research script runs the [MONAI BraTS SegResNet bundle](https://huggingface.co/MONAI/brats_mri_segmentation/tree/370f7f9d062745fbac445e7fe6d6616d35df04ec) on four co-registered, skull-stripped MRI sequences at 1 mm isotropic spacing. Use the model checkpoint from that revision and the T1c, T1, T2, FLAIR and segmentation volumes for UCSF-PDGM-0004. Store the inputs and outputs in `case-input/`.
+
+```sh
+python -m pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+python -m pip install monai==1.6.2 nibabel==5.5.0 numpy==2.5.5
+python scripts/segment_mri_experiment.py case-input/brats-model.pt case-input/UCSF-PDGM-0004_T1c.nii.gz case-input/UCSF-PDGM-0004_T1.nii.gz case-input/UCSF-PDGM-0004_T2.nii.gz case-input/UCSF-PDGM-0004_FLAIR.nii.gz case-input/UCSF-PDGM-0004_tumor_segmentation.nii.gz case-input/mri-experiment --threads 6
+```
+
+The CPU run produced `prediction.nii.gz` and `metrics.json`. On this single case, whole-tumor Dice was **0.911** against the supplied reference, with 35,592 predicted voxels, 41,919 reference voxels, and 35,297 overlapping voxels. Inference took 63.5 seconds with a 128 × 128 × 96 sliding window. The result is a feasibility check on one known annotated case. The public MRI viewer uses the supplied annotation.
+
 ## Run locally
 
 With Node.js and pnpm installed, run:
