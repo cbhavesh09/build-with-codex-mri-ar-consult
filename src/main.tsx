@@ -7,6 +7,7 @@ import { caseBase, loadCase, type MriCase } from './mri-case';
 import { Slices } from './slices';
 import { CtSurface } from './ct-surface';
 import { loadRegions } from './regions';
+import { speakOnDevice, stopSpeech } from './speech';
 import { Consultation } from './consultation';
 import { readBookmark, saveBookmark } from './bookmark';
 import './style.css';
@@ -18,6 +19,8 @@ function App() {
   const [arState, setARState] = useState<'inactive' | 'placing' | 'placed' | 'selected'>('inactive');
   const [arSection, setARSection] = useState<number>();
   const [region, setRegion] = useState('');
+  const [regionExplanation, setRegionExplanation] = useState('');
+  const [regionSpeechStatus, setRegionSpeechStatus] = useState('');
   const viewer = useRef<ReturnType<typeof createViewer>>(null);
   const [supported, setSupported] = useState(false);
   const [status, setStatus] = useState('Loading the MRI case…');
@@ -73,7 +76,10 @@ function App() {
       if (signal.aborted) return;
       viewer.current = createViewer(
         canvas.current!, setStatus, () => {
+          stopSpeech();
           setRegion('');
+          setRegionExplanation('');
+          setRegionSpeechStatus('');
           setSelection((value) => value + 1);
         },
         anatomy, data.coordinates.toMesh(data.finding),
@@ -81,11 +87,24 @@ function App() {
           setARState(state);
           if (state === 'inactive') setARSection(undefined);
         }, reference, annotation, (point) => {
+          setRegionExplanation('');
+          setRegionSpeechStatus('');
           if (!lookupRegion) {
             setRegion(regionLoadFailed ? 'Atlas labels are unavailable on this device.' : 'Atlas labels are loading. Tap again shortly.');
             return;
           }
-          setRegion(lookupRegion(point) ?? 'No nearby atlas label for this point.');
+          const result = lookupRegion(point);
+          if (!result) {
+            stopSpeech();
+            setRegion('No nearby atlas label for this point.');
+            return;
+          }
+          const explanation = result.hasAnnotation
+            ? 'The supplied tumor outline overlaps this atlas region in the sample MRI. Open the linked slices to see the annotation.'
+            : 'The supplied annotation has no mapped overlap with this atlas region.';
+          setRegion(result.name);
+          setRegionExplanation(explanation);
+          speakOnDevice(`${result.name}. ${explanation}`, setRegionSpeechStatus);
         },
       );
       setMriCase(data);
@@ -103,6 +122,7 @@ function App() {
       .catch(() => {});
     return () => {
       controller.abort();
+      stopSpeech();
       viewer.current?.dispose();
       viewer.current = null;
       anatomy.traverse((object) => { if (object instanceof Mesh) object.geometry.dispose(); });
@@ -225,7 +245,14 @@ function App() {
               placed: 'Swipe to rotate. Tap the brain for its region or the yellow marker for the finding.',
               selected: 'Annotated finding selected. Swipe to rotate.',
             }[arState]}</p>
-            {region && <p aria-live="polite">Approximate atlas region: {region}</p>}
+            {region && <p aria-live="polite">{regionExplanation ? `Approximate atlas region: ${region}` : region}</p>}
+            {regionExplanation && (
+              <>
+                <p>{regionExplanation}</p>
+                <button onClick={() => speakOnDevice(`${region}. ${regionExplanation}`, setRegionSpeechStatus)}>Read region</button>
+              </>
+            )}
+            {regionSpeechStatus && <p role="status">{regionSpeechStatus}</p>}
             {arState !== 'placing' && (
               <div className="actions" role="group" aria-label="Adjust AR model">
                 <button onClick={() => viewer.current?.zoomAR(-1)}>Zoom out</button>
@@ -270,7 +297,17 @@ function App() {
         <span>{supported ? 'Point at a table and tap to place.' : 'AR requires a compatible device and browser over HTTPS.'}</span>
       </div>
       <p role="status">{status}</p>
-      <p aria-live="polite">{region ? `Approximate atlas region: ${region}` : 'Tap the brain surface to identify an approximate atlas region.'}</p>
+      <p aria-live="polite">{regionExplanation ? `Approximate atlas region: ${region}` : region || 'Tap the brain surface to identify an approximate atlas region.'}</p>
+      {regionExplanation && (
+        <>
+          <p>{regionExplanation}</p>
+          <div className="actions">
+            <button onClick={() => speakOnDevice(`${region}. ${regionExplanation}`, setRegionSpeechStatus)}>Read region</button>
+            <button onClick={stopSpeech}>Stop reading</button>
+          </div>
+        </>
+      )}
+      {regionSpeechStatus && <p role="status">{regionSpeechStatus}</p>}
       {predictionVisible && <p>Showing the experimental AI prediction in 3D and AR.</p>}
       {compare && (
         <section aria-label="Comparison legend">

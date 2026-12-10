@@ -108,6 +108,18 @@
     "101": "Left Vermal lobules I-V",
     "102": "Left Supramarginal"
   },
+  "annotatedRegions": [
+    "Left Superior Parietal",
+    "Left Inferior Parietal",
+    "Left Postcentral",
+    "Left Transverse Temporal",
+    "Left Insula",
+    "Left Middle Temporal",
+    "Left Lateral Occipital",
+    "Left Lateral Ventricle",
+    "Left Superior Temporal",
+    "Left Supramarginal"
+  ],
   "meshToAtlas": [
     547.4784248401886,
     15.349108001057823,

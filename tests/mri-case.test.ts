@@ -85,6 +85,9 @@ test('prediction surface places a marker on a positive voxel and omits internal 
 test('atlas lookup preserves atlas coordinates and leaves distant points unnamed', () => {
   const metadata = JSON.parse(readFileSync(new URL('regions.json', bundle), 'utf8'));
   const labels = gunzipSync(readFileSync(new URL('regions.bin.gz', bundle)));
+  const names = Object.values(metadata.names);
+  assert.ok(metadata.annotatedRegions.length > 0 && metadata.annotatedRegions.length < names.length);
+  for (const name of metadata.annotatedRegions) assert.ok(names.includes(name));
   const lookup = createRegionLookup(metadata, labels);
   const [width, height] = metadata.dimensions;
   const meshFromAtlas = new Matrix4().set(...(metadata.meshToAtlas as Affine)).invert();

@@ -1,7 +1,11 @@
 import { Matrix4, Vector3 } from 'three';
 import type { Affine, Point3 } from './coordinates';
 
-type RegionMetadata = { dimensions: Point3; names: Record<number, string>; meshToAtlas: Affine };
+type RegionMetadata = {
+  dimensions: Point3;
+  names: Record<number, string>;
+  meshToAtlas: Affine;
+};
 
 export function createRegionLookup(metadata: RegionMetadata, labels: Uint8Array) {
   const [width, height, depth] = metadata.dimensions;
@@ -38,5 +42,11 @@ export async function loadRegions(caseBase: string, signal: AbortSignal) {
   ]);
   if (!metadata.ok || !atlas.ok || !atlas.body) throw new Error('Could not load anatomical labels');
   const bytes = await new Response(atlas.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-  return createRegionLookup(await metadata.json(), new Uint8Array(bytes));
+  const info: RegionMetadata & { annotatedRegions: string[] } = await metadata.json();
+  const lookup = createRegionLookup(info, new Uint8Array(bytes));
+  const annotatedRegions = new Set(info.annotatedRegions);
+  return (point: Vector3) => {
+    const name = lookup(point);
+    return name ? { name, hasAnnotation: annotatedRegions.has(name) } : undefined;
+  };
 }

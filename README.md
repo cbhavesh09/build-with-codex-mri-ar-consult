@@ -72,6 +72,8 @@ Select **Cutaway** and move **Cut height** to clip the tabletop model and its ac
 
 Tap the MRI brain surface in the browser or after placing it in AR. The viewer shows the nearest named CerebrA region within 6 mm in atlas space. Tapping the yellow finding marker still opens the linked MRI. The region name is an approximate atlas lookup based on a whole-brain affine fit. Points without a nearby atlas label stay unnamed.
 
+If the device has a local English voice, a tap reads the region name and says whether the supplied tumor annotation overlaps that atlas region. The same explanation appears on screen, and **Read region** replays it. The overlap uses the supplied annotation even when the experimental AI prediction is selected.
+
 The labels come from Manera, Dadar, Fonov, and Collins, [CerebrA](https://doi.org/10.12751/g-node.be5e62), CC0 1.0, distributed via [TemplateFlow MNI152NLin2009cSym](https://www.templateflow.org/templates/MNI152NLin2009cSym/). The matching MNI mask is used for fitting and its [copyright notice](public/reference/mni152/LICENSE.txt) accompanies the project. The public atlas label grid is subsampled to 2 mm. See [prepare_regions.py](scripts/prepare_regions.py) for the affine fit and export.
 
 ## Compare anatomy

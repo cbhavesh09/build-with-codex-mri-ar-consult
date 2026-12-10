@@ -59,7 +59,7 @@ def fit(scan, template):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("scan", "template_mask", "atlas", "label_table", "case_manifest", "output"):
+    for name in ("scan", "finding_mask", "template_mask", "atlas", "label_table", "case_manifest", "output"):
         parser.add_argument(name, type=Path)
     args = parser.parse_args()
     atlas = nib.load(args.atlas).slicer[::2, ::2, ::2]
@@ -74,12 +74,23 @@ if __name__ == "__main__":
     if set(np.unique(voxels)) - {0} - names.keys():
         raise ValueError("Atlas has labels missing from its name table")
     scan_to_template, dice = fit(args.scan, args.template_mask)
+    finding_mask = nib.load(args.finding_mask)
+    scan = nib.load(args.scan)
+    if finding_mask.shape != scan.shape or not np.allclose(finding_mask.affine, scan.affine):
+        raise ValueError("The finding mask must match the scan grid")
+    foreground = np.argwhere(np.asarray(finding_mask.dataobj) > 0)
+    atlas_indices = np.rint(nib.affines.apply_affine(
+        np.linalg.inv(atlas.affine) @ scan_to_template @ finding_mask.affine, foreground,
+    )).astype(int)
+    inside = atlas_indices[((atlas_indices >= 0) & (atlas_indices < atlas.shape)).all(axis=1)]
+    annotated_ids = sorted(set(map(int, voxels[tuple(inside.T)])) - {0})
     scan_to_mesh = np.array(json.loads(args.case_manifest.read_text())["scanToMesh"]).reshape(4, 4)
     mesh_to_atlas = np.linalg.inv(atlas.affine) @ scan_to_template @ np.linalg.inv(scan_to_mesh)
     args.output.mkdir(parents=True, exist_ok=True)
     metadata = {
         "dimensions": atlas.shape,
         "names": names,
+        "annotatedRegions": [names[index] for index in annotated_ids],
         "meshToAtlas": mesh_to_atlas.flatten().tolist(),
         "outlineDice": dice,
     }
