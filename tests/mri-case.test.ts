@@ -6,7 +6,7 @@ import { Matrix4, Vector3 } from 'three';
 import { createCoordinateMap, type Affine, type Point3 } from '../src/coordinates.ts';
 import { buildPredictionSurface } from '../src/prediction-surface.ts';
 import { createRegionLookup } from '../src/regions.ts';
-import { generateDemoExplanation } from '../src/demo-ai.ts';
+import { generateDemoExplanation } from '../scripts/demo-ai.ts';
 import { readLocalCase } from '../src/local-case.ts';
 
 const bundle = new URL('../public/cases/ucsf-0004/', import.meta.url);

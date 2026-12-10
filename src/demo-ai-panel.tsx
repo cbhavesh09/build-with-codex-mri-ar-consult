@@ -1,42 +1,27 @@
-import { useRef, useState, type FormEvent } from 'react';
-import { generateDemoExplanation } from './demo-ai';
+import { useEffect, useState } from 'react';
+import { caseBase } from './mri-case';
 
 export function DemoAiPanel() {
-  const keyInput = useRef<HTMLInputElement>(null);
-  const [loading, setLoading] = useState(false);
-  const [answer, setAnswer] = useState('');
-  const [error, setError] = useState('');
+  const [answer, setAnswer] = useState<{ model: string; text: string }>();
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const input = keyInput.current;
-    const key = input?.value.trim();
-    if (!input || !key || loading) return;
-    input.value = '';
-    setLoading(true);
-    setError('');
-    setAnswer('');
-    try {
-      setAnswer(await generateDemoExplanation(key));
-    } catch (error) {
-      setError(error instanceof Error ? error.message : 'Could not reach Gemini.');
-    } finally {
-      setLoading(false);
-    }
-  }
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetch(`${caseBase}explanation.json`, { signal: controller.signal })
+      .then((response) => response.ok ? response.json() : undefined)
+      .then((data) => {
+        if (!controller.signal.aborted && data?.source === 'gemini' &&
+          typeof data.text === 'string' && typeof data.model === 'string') {
+          setAnswer({ text: data.text, model: data.model });
+        }
+      }).catch(() => {});
+    return () => controller.abort();
+  }, []);
 
-  return (
+  return answer && (
     <details>
-      <summary>Try a Gemini explanation</summary>
-      <p>This optional request sends fixed demo facts to Google. It never sends the scan, imported files, or selected coordinates.</p>
-      <form onSubmit={(event) => void submit(event)} autoComplete="off">
-        <div className="actions">
-          <label>Your Gemini API key <input ref={keyInput} type="password" autoComplete="off" required /></label>
-          <button type="submit" disabled={loading}>{loading ? 'Generating…' : 'Generate explanation'}</button>
-        </div>
-      </form>
-      {error && <p role="alert">{error}</p>}
-      {answer && <p aria-live="polite"><strong>Gemini draft:</strong> {answer}</p>}
+      <summary>Gemini explanation</summary>
+      <p>{answer.text}</p>
+      <p>Generated from the public demo description by {answer.model}.</p>
     </details>
   );
 }
