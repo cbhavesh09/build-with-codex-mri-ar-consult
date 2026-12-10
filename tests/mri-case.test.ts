@@ -5,6 +5,7 @@ import { gunzipSync } from 'node:zlib';
 import { createCoordinateMap, type Affine, type Point3 } from '../src/coordinates.ts';
 
 const bundle = new URL('../public/cases/ucsf-0004/', import.meta.url);
+const reference = new URL('../public/reference/mni152/', import.meta.url);
 
 function readNifti(name: string) {
   const data = gunzipSync(readFileSync(new URL(name, bundle)));
@@ -41,4 +42,24 @@ test('published MRI and segmentation agree on the finding location', () => {
   assert.ok(Number.isInteger(offset) && offset >= 352);
   assert.ok(mask.data.length >= offset + width * height * depth);
   assert.ok(mask.data[offset + i + width * (j + height * k)] > 0, 'finding must be inside the supplied mask');
+});
+
+test('release includes the three GLB surfaces and the reference copyright notice', () => {
+  const meshes = [new URL('brain.glb', bundle), new URL('tumor.glb', bundle), new URL('brain.glb', reference)];
+  for (const mesh of meshes) {
+    const data = readFileSync(mesh);
+    assert.equal(data.toString('ascii', 0, 4), 'glTF', mesh.pathname);
+    assert.equal(data.readUInt32LE(4), 2, mesh.pathname);
+    assert.equal(data.readUInt32LE(8), data.length, mesh.pathname);
+    const jsonEnd = 20 + data.readUInt32LE(12);
+    assert.equal(data.toString('ascii', 16, 20), 'JSON', mesh.pathname);
+    const { meshes: definitions } = JSON.parse(data.toString('utf8', 20, jsonEnd));
+    assert.ok(definitions.some((definition: { primitives: { attributes: { POSITION?: number } }[] }) =>
+      definition.primitives.some((primitive) => Number.isInteger(primitive.attributes.POSITION))));
+    assert.equal(data.toString('ascii', jsonEnd + 4, jsonEnd + 7), 'BIN', mesh.pathname);
+    assert.equal(jsonEnd + 8 + data.readUInt32LE(jsonEnd), data.length, mesh.pathname);
+  }
+  const license = readFileSync(new URL('LICENSE.txt', reference), 'utf8');
+  assert.match(license, /Copyright.*Louis Collins/);
+  assert.match(license, /Permission to use, copy, modify, and distribute/);
 });

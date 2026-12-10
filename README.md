@@ -2,6 +2,15 @@
 
 Explore one annotated brain MRI in interactive 3D, on the original slices, or in tabletop AR. See the [project plan](docs/project-plan.md) and [Codex evidence pack](docs/codex-evidence.md).
 
+## Judge walkthrough
+
+1. Open the [live demo](https://cbhavesh09.github.io/build-with-codex-mri-ar-consult/) and select **Inspect annotated finding**. The crosshair lands inside the highlighted region in all three MRI planes.
+2. Turn on **Consultation mode** to see the plain-language transcript. Try **Read aloud** if an English device voice is installed.
+3. Try **Compare reference brain** for anatomy context. Use **Show inside** to switch between the outer surface and a view that reveals the supplied tumor annotation.
+4. On a supported Android phone, select **View in AR**, place the model, swipe to rotate, and tap the yellow marker. Open the same MRI slices from the AR controls.
+
+The demo uses one publicly licensed sample and its existing tumor annotation. It does not upload or diagnose scans.
+
 ## Run locally
 
 With Node.js and pnpm installed, run:

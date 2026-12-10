@@ -49,7 +49,7 @@
 - Capability and fit. Codex used web lookup for provenance, shell tools to fetch the pinned sample and verify its NIfTI geometry, and workspace editing to integrate NiiVue and retain Three.js WebXR.
 - Model and reasoning effort. Unknown.
 - Evidence. [Case provenance](../README.md#sample-provenance-and-preparation), [export script](../scripts/prepare_case.py), and [slice view](../src/slices.tsx).
-- Verification. The 240 × 240 × 155 MRI and mask share an affine. The selected voxel (164, 151, 107) is inside label 1. Coordinate tests, TypeScript, and the production build passed. The Redmi MRI interaction retest is pending.
+- Verification. The 240 × 240 × 155 MRI and mask share an affine. The selected voxel (164, 151, 107) is inside label 1. Coordinate tests, TypeScript, and the production build passed. The subsequent Redmi checks are recorded below.
 
 ### Consultation mode and bookmarks
 
@@ -85,5 +85,12 @@
 - Model and reasoning effort. Unknown.
 - Evidence. [Comparison and provenance](../README.md#compare-anatomy), [reference export script](../scripts/prepare_reference.py), and [MNI license](../public/reference/mni152/LICENSE.txt).
 - Physical review. The entrant confirmed side-by-side rendering on the Redmi Note 9 Pro and reported that the case surface was too faint, the reference color distracted, and the visual difference was unclear.
-- Follow-up. Codex increased the case surface opacity, used a neutral reference color, added a legend, and provided a toggle between solid and translucent case surfaces. The annotated tumor remains linked to the source slices. The adjusted palette and controls still need a device retest.
-- The entrant confirmed the improved surface and tumor visibility on the Redmi. Codex clarified the comparison's role and implemented two-axis AR swipe rotation with short taps reserved for picking. Model and reasoning effort are unknown. The new gesture requires a physical retest.
+- Follow-up. Codex increased the case surface opacity, used a neutral reference color, added a legend, and provided a toggle between solid and translucent case surfaces. The entrant confirmed improved surface and tumor visibility on the Redmi.
+- The entrant verified horizontal and vertical swipes on the Redmi Note 9 Pro and confirmed that tapping the yellow marker still opens the MRI slices. Codex implemented the two-axis gesture and retained short taps for selecting findings. Model and reasoning effort are unknown.
+
+## Review and Document
+
+- Task. Review the assets shipped in the public demo and document how a judge can verify the finding.
+- Capability and fit. Codex reviewed the packaged case and the existing Actions test entry point, then added a regression check for the published GLB files and the required reference copyright notice. This catches missing or truncated mesh exports and a missing notice before Pages publication.
+- Model and reasoning effort. Unknown.
+- Evidence. [Release asset checks](../tests/mri-case.test.ts), [judge walkthrough](../README.md#judge-walkthrough), and [deployment pipeline](../.github/workflows/pages.yml).
