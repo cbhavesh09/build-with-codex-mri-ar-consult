@@ -58,3 +58,9 @@
 - Model and reasoning effort. Unknown.
 - Evidence. [Consultation panel](../src/consultation.tsx), [bookmark storage](../src/bookmark.ts), and [successful Pages deployment](https://github.com/cbhavesh09/build-with-codex-mri-ar-consult/actions/runs/48515532786).
 - Physical test. On 10 December 2026 the entrant confirmed testing the consultation and saved-view update on their phone, previously identified as the Redmi Note 9 Pro. Individual speech, marker alignment, and annotated AR steps were not reported separately.
+
+### AR placement and selection follow-up
+
+- The entrant reported that immersive AR hid the viewer controls and taps moved the placed model.
+- Codex reviewed the XR event flow and separated placement from finding selection. It added an optional DOM overlay with explicit Reposition and MRI slice controls, plus a direct return to the scan when the marker is selected on devices without the overlay.
+- Model and reasoning effort are unknown. The updated Redmi interaction still needs a physical retest.

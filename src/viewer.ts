@@ -8,6 +8,8 @@ export function createViewer(
   selectFinding: () => void,
   anatomy: THREE.Group,
   markerPosition: Point3,
+  overlay: HTMLElement,
+  setARState: (state: 'inactive' | 'placing' | 'placed' | 'selected') => void,
 ) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
@@ -45,12 +47,19 @@ export function createViewer(
 
   let source: XRHitTestSource | undefined;
   let session: XRSession | undefined;
+  let placed = false;
+  let hasOverlay = false;
   const position = new THREE.Vector3();
   const rotation = new THREE.Quaternion();
   const scale = new THREE.Vector3();
   const ray = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   const press = new THREE.Vector2();
+  const markerTarget = new THREE.Sphere(new THREE.Vector3(), 0.012);
+  function pickMarker() {
+    marker.getWorldPosition(markerTarget.center);
+    return ray.ray.intersectsSphere(markerTarget);
+  }
   function startClick(event: PointerEvent) {
     press.set(event.clientX, event.clientY);
   }
@@ -62,16 +71,29 @@ export function createViewer(
       1 - (event.clientY - bounds.top) / bounds.height * 2,
     );
     ray.setFromCamera(pointer, camera);
-    if (ray.intersectObject(marker, false).length) selectFinding();
+    if (pickMarker()) selectFinding();
   }
   canvas.addEventListener('pointerdown', startClick);
   canvas.addEventListener('pointerup', endClick);
+  function preventOverlaySelect(event: Event) {
+    if (event.target instanceof Element && event.target.closest('button')) event.preventDefault();
+  }
+  overlay.addEventListener('beforexrselect', preventOverlaySelect);
   function place() {
     if (!reticle.visible) return;
     reticle.matrix.decompose(position, rotation, scale);
     model.position.copy(position);
     model.quaternion.copy(rotation);
     model.visible = true;
+    placed = true;
+    reticle.visible = false;
+    if (hasOverlay) setARState('placed');
+  }
+
+  function inspectInAR() {
+    selectFinding();
+    if (hasOverlay) setARState('selected');
+    else void session?.end().catch(() => {});
   }
 
   function resize() {
@@ -85,7 +107,7 @@ export function createViewer(
   observer.observe(canvas);
   resize();
   renderer.setAnimationLoop((_time, frame) => {
-    if (frame && source) {
+    if (frame && source && !placed) {
       const space = renderer.xr.getReferenceSpace();
       const result = frame.getHitTestResults(source)[0];
       const pose = space && result?.getPose(space);
@@ -99,6 +121,15 @@ export function createViewer(
   });
 
   return {
+    repositionAR() {
+      if (!session || !placed) return;
+      placed = false;
+      model.visible = false;
+      setARState('placing');
+    },
+    async endAR() {
+      await session?.end();
+    },
     getView() {
       return { position: camera.position.toArray(), target: controls.target.toArray() };
     },
@@ -111,15 +142,23 @@ export function createViewer(
       if (!navigator.xr || session) return;
       let active: XRSession;
       try {
-        active = await navigator.xr.requestSession('immersive-ar', { requiredFeatures: ['hit-test'] });
+        active = await navigator.xr.requestSession('immersive-ar', {
+          requiredFeatures: ['hit-test'],
+          optionalFeatures: ['dom-overlay'],
+          domOverlay: { root: overlay },
+        });
       } catch (error) {
         throw startupError('opening the AR session', error);
       }
       session = active;
+      hasOverlay = !!active.domOverlayState;
       active.addEventListener('end', () => {
         source?.cancel();
         source = undefined;
         session = undefined;
+        placed = false;
+        hasOverlay = false;
+        setARState('inactive');
         scene.background = background;
         controls.enabled = true;
         model.position.set(0, 0, 0);
@@ -130,6 +169,10 @@ export function createViewer(
         setStatus('Drag to rotate. Scroll or pinch to zoom.');
       }, { once: true });
       active.addEventListener('select', (event) => {
+        if (!placed) {
+          place();
+          return;
+        }
         const space = renderer.xr.getReferenceSpace();
         const pose = space && event.frame.getPose(event.inputSource.targetRaySpace, space);
         if (pose && model.visible) {
@@ -138,12 +181,8 @@ export function createViewer(
           ray.ray.direction.set(0, 0, -1).applyQuaternion(
             rotation.set(orientation.x, orientation.y, orientation.z, orientation.w),
           );
-          if (ray.intersectObject(marker, false).length) {
-            selectFinding();
-            return;
-          }
+          if (pickMarker()) inspectInAR();
         }
-        place();
       });
       let stage = 'starting tabletop tracking';
       try {
@@ -155,12 +194,14 @@ export function createViewer(
         controls.enabled = false;
         stage = 'starting the 3D renderer';
         await renderer.xr.setSession(active);
+        if (hasOverlay) setARState('placing');
       } catch (error) {
         if (session === active) await active.end().catch(() => {});
         throw startupError(stage, error);
       }
     },
     dispose() {
+      overlay.removeEventListener('beforexrselect', preventOverlaySelect);
       canvas.removeEventListener('pointerdown', startClick);
       canvas.removeEventListener('pointerup', endClick);
       observer.disconnect();

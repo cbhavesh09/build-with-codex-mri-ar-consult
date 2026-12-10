@@ -15,7 +15,7 @@ Open the localhost URL printed by Vite. Drag to rotate and scroll or pinch to zo
 
 ## Redmi Note 9 Pro smoke test
 
-Use the app's HTTPS URL in Chrome with Google Play Services for AR installed and enabled. Select **View in AR**, allow camera access, aim at a table until the placement ring appears, and tap. Walk around the model to check that it stays in place and that the yellow marker stays on it. Tap another detected location to reposition. Tap the finding and exit AR to check the linked MRI slices.
+Use the app's HTTPS URL in Chrome with Google Play Services for AR installed and enabled. Select **View in AR**, allow camera access, aim at a table until the placement ring appears, and tap. Walk around the model and tap empty space to check that it stays put. Use **Reposition** to place it again. Tap the yellow marker and choose **View MRI slices** to return to the linked scan. On browsers without an AR overlay, tapping the marker returns directly to the scan.
 
 Physical phone verification of the MRI case is pending. The prior synthetic build passed the user's Redmi startup retest.
 

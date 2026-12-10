@@ -11,6 +11,8 @@ import './style.css';
 
 function App() {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const arOverlay = useRef<HTMLDivElement>(null);
+  const [arState, setARState] = useState<'inactive' | 'placing' | 'placed' | 'selected'>('inactive');
   const viewer = useRef<ReturnType<typeof createViewer>>(null);
   const [supported, setSupported] = useState(false);
   const [status, setStatus] = useState('Loading the MRI case…');
@@ -51,6 +53,7 @@ function App() {
       viewer.current = createViewer(
         canvas.current!, setStatus, () => setSelection((value) => value + 1),
         anatomy, data.coordinates.toMesh(data.finding),
+        arOverlay.current!, setARState,
       );
       setMriCase(data);
       setStatus('Drag to rotate. Scroll or pinch to zoom.');
@@ -78,6 +81,15 @@ function App() {
       setStatus(error instanceof Error ? error.message : 'Could not start AR.');
     } finally {
       setStarting(false);
+    }
+  }
+
+  async function openSlicesFromAR() {
+    try {
+      await viewer.current?.endAR();
+      setSelection((value) => value + 1);
+    } catch {
+      setStatus('Could not close AR. Use the browser’s exit control.');
     }
   }
 
@@ -114,6 +126,26 @@ function App() {
         <p>Annotated MRI case UCSF-PDGM-0004</p>
       </header>
       <canvas ref={canvas} aria-label="Interactive 3D model with a finding marker" />
+      <div ref={arOverlay} className="ar-overlay">
+        {arState !== 'inactive' && (
+          <section className="ar-panel">
+            <p role="status">{{
+              placing: 'Aim at a table and tap when the ring appears.',
+              placed: 'Model placed. Tap the yellow marker to select the finding.',
+              selected: 'Annotated finding selected.',
+            }[arState]}</p>
+            <div className="actions">
+              {arState !== 'placing' && (
+                <>
+                  <button onClick={() => void openSlicesFromAR()}>View MRI slices</button>
+                  <button onClick={() => viewer.current?.repositionAR()}>Reposition</button>
+                </>
+              )}
+              <button onClick={() => void viewer.current?.endAR().catch(() => setStatus('Use the browser’s exit control to close AR.'))}>Exit AR</button>
+            </div>
+          </section>
+        )}
+      </div>
       <div className="actions">
         <button disabled={!mriCase || !supported || starting} onClick={() => void startAR()}>View in AR</button>
         <span>{supported ? 'Point at a table and tap to place.' : 'AR requires a compatible device and browser over HTTPS.'}</span>

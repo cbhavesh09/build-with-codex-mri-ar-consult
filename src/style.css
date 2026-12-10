@@ -9,3 +9,14 @@ button { flex: none; border: 0; border-radius: 6px; padding: .65rem .9rem; backg
 button:disabled { opacity: .55; }
 a { color: #a5e6dc; }
 .slice-canvas { height: min(70vh, 650px); min-height: 330px; }
+.ar-overlay { display: none; }
+.ar-overlay:xr-overlay { display: block; pointer-events: none; background: transparent; }
+.ar-panel {
+  position: absolute;
+  inset: auto 1rem max(1rem, env(safe-area-inset-bottom)) 1rem;
+  padding: .75rem;
+  border-radius: .75rem;
+  background: #101721e8;
+}
+.ar-panel p { margin: 0; }
+.ar-panel button { pointer-events: auto; }
