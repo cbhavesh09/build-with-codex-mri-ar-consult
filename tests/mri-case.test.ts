@@ -117,20 +117,19 @@ test('every region and consultation explanation has a bundled audio clip', () =>
   }
 });
 
-test('Gemini sends fixed demo text and reads the explanation response', async () => {
+test('Groq sends fixed demo text and reads the explanation response', async () => {
   const result = await generateDemoExplanation('test-key', async (url, options) => {
-    assert.match(String(url), /generativelanguage\.googleapis\.com/);
-    assert.equal(new Headers(options?.headers).get('x-goog-api-key'), 'test-key');
+    assert.equal(String(url), 'https://api.groq.com/openai/v1/chat/completions');
+    assert.equal(new Headers(options?.headers).get('authorization'), 'Bearer test-key');
     const payload = JSON.parse(String(options?.body));
-    assert.equal(payload.contents[0].parts.length, 1);
-    assert.match(payload.contents[0].parts[0].text, /public research brain MRI/);
-    return Response.json({ candidates: [{ content: { parts: [{ text: 'A sample explanation.' }] } }] });
+    assert.equal(payload.model, 'openai/gpt-oss-20b');
+    assert.equal(payload.messages.length, 2);
+    assert.match(payload.messages[1].content, /public research brain MRI/);
+    return Response.json({ choices: [{ message: { content: 'A sample explanation.' } }] });
   });
   assert.equal(result, 'A sample explanation.');
   await assert.rejects(generateDemoExplanation('test-key', async () => new Response(null, { status: 429 })), /quota/);
-  await assert.rejects(generateDemoExplanation('test-key', async () => Response.json({
-    error: { details: [{ reason: 'unexpected-provider-text' }, { reason: 'FREE_TIER_VERIFICATION_REQUIRED' }] },
-  }, { status: 403 })), { status: 403, reason: 'FREE_TIER_VERIFICATION_REQUIRED' });
+  await assert.rejects(generateDemoExplanation('test-key', async () => new Response(null, { status: 403 })), { status: 403 });
 });
 
 test('imported case verifies all four files before returning a linked marker', async () => {

@@ -39,11 +39,11 @@ In **Local MRI viewer**, select the exported scan and mask. Expand **Add 3D surf
 
 The local export was exercised with two [UCSF-PDGM](https://www.cancerimagingarchive.net/collection/ucsf-pdgm/) cases, 0004 and 0005. The second case can be reproduced with the T1c volume and tumor mask from the [pinned per-case mirror](https://huggingface.co/datasets/MedOtter/UCSF-PDGM/tree/e9372219cf1cd2fdd52260cd45f7514b4aa7638e/UCSF-PDGM-0005). The deployed sample continues to be case 0004.
 
-## Gemini explanation for the demo
+## Groq explanation for the demo
 
-When configured, **Consultation mode** includes a Gemini explanation for the original demo annotation. The Pages build generates it once from fixed public text and publishes the result. Visitors need no key. The built-in explanation works when Gemini is unavailable.
+When configured, **Consultation mode** includes an AI explanation for the original demo annotation. The Pages build calls Groq once with fixed public text and publishes the result. Visitors need no key. The built-in explanation works without external API access.
 
-To enable generation, create a key for a Free Tier project in [Google AI Studio](https://aistudio.google.com/api-keys). Add it as the repository Actions secret `GEMINI_API_KEY`, then run **Test and publish viewer** from the Actions tab. The build step uses Gemini 3.5 Flash-Lite and writes only the explanation to the public artifact. Keep billing unlinked for a free-tier test. [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing)
+To enable generation, create a key in the [Groq Console](https://console.groq.com/keys) while your organization is on the Free plan. Add it as the repository Actions secret `GROQ_API_KEY`, then run **Test and publish viewer** from the Actions tab. The build uses GPT-OSS 20B and writes only the explanation and its provenance to the public artifact. [Groq rate limits](https://console.groq.com/docs/rate-limits)
 
 ## Real head CT reconstruction
 

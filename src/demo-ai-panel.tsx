@@ -9,7 +9,7 @@ export function DemoAiPanel() {
     void fetch(`${caseBase}explanation.json`, { signal: controller.signal })
       .then((response) => response.ok ? response.json() : undefined)
       .then((data) => {
-        if (!controller.signal.aborted && data?.source === 'gemini' &&
+        if (!controller.signal.aborted && data?.source === 'groq' &&
           typeof data.text === 'string' && typeof data.model === 'string') {
           setAnswer({ text: data.text, model: data.model });
         }
@@ -19,7 +19,7 @@ export function DemoAiPanel() {
 
   return answer && (
     <details>
-      <summary>Gemini explanation</summary>
+      <summary>AI explanation via Groq</summary>
       <p>{answer.text}</p>
       <p>Generated from the public demo description by {answer.model}.</p>
     </details>

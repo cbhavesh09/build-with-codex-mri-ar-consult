@@ -31,7 +31,7 @@ jobs:
       - name: Publish demo explanation
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
         run: node scripts/publish-demo-explanation.mjs
       - uses: actions/upload-pages-artifact@v4
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
