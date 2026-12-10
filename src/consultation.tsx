@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { playNarration, stopSpeech } from './speech';
 import { consultationQuestions, originalExplanation, predictionExplanation } from './narration-text';
+import { DemoAiPanel } from './demo-ai-panel';
 
 export function Consultation({ prediction = false }: { prediction?: boolean }) {
   const explanation = prediction ? predictionExplanation : originalExplanation;
@@ -23,6 +24,7 @@ export function Consultation({ prediction = false }: { prediction?: boolean }) {
       {speechStatus && <p role="status">{speechStatus}</p>}
       <h3>Questions for a consultation</h3>
       <ul>{consultationQuestions.map((question) => <li key={question}>{question}</li>)}</ul>
+      {!prediction && <DemoAiPanel />}
     </section>
   );
 }

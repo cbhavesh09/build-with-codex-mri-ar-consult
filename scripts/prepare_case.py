@@ -1,6 +1,7 @@
 """Export a matching skull-stripped NIfTI scan and segmentation for the viewer."""
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -58,6 +59,10 @@ def prepare(scan_path, mask_path, output):
         "finding": finding.tolist(),
         "voxelToScan": voxel_to_scan.flatten().tolist(),
         "scanToMesh": scan_to_mesh.flatten().tolist(),
+        "sha256": {
+            name: hashlib.sha256((output / name).read_bytes()).hexdigest()
+            for name in ("scan.nii.gz", "mask.nii.gz", "brain.glb", "tumor.glb")
+        },
     }
     (output / "case.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
     print(f"Verified shared grid {scan.shape}; finding voxel {tuple(map(int, finding_voxel))}, label {label.dataobj[finding_voxel]}")

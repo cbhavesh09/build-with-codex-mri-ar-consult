@@ -1,0 +1,131 @@
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { Group, Mesh, MeshStandardMaterial } from 'three';
+import type { Point3 } from './coordinates';
+import { readLocalCase, type LocalCaseFiles } from './local-case';
+import { loadLocalGlb } from './local-surface';
+import { createViewer } from './viewer';
+
+export function LocalCaseSurface({ files, onFinding }: { files: LocalCaseFiles; onFinding: (point: Point3) => void }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const overlay = useRef<HTMLDivElement>(null);
+  const viewer = useRef<ReturnType<typeof createViewer>>(null);
+  const finding = useRef<Point3>(null);
+  const onFindingRef = useRef(onFinding);
+  onFindingRef.current = onFinding;
+  const [status, setStatus] = useState('Checking the local export…');
+  const [supported, setSupported] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [ar, setAR] = useState<'inactive' | 'placing' | 'placed' | 'selected'>('inactive');
+  const drag = useRef<{ id: number; x: number; y: number; moved: boolean }>(null);
+
+  useEffect(() => {
+    let closed = false;
+    const anatomy = new Group();
+    const annotation = new Group();
+    const brainMaterial = new MeshStandardMaterial({
+      color: '#b0bdd2', transparent: true, opacity: 0.66, depthWrite: false,
+    });
+    const tumorMaterial = new MeshStandardMaterial({ color: '#ff6735' });
+    async function addSurface(input: File, group: Group, material: MeshStandardMaterial) {
+      const model = await loadLocalGlb(input);
+      model.traverse((part) => {
+        if (!(part instanceof Mesh)) return;
+        for (const original of Array.isArray(part.material) ? part.material : [part.material]) original.dispose();
+        if (closed) part.geometry.dispose();
+        else part.material = material;
+      });
+      if (!closed) group.add(model);
+    }
+    void readLocalCase(files).then(async (data) => {
+      if (closed) return;
+      await Promise.all([addSurface(files.brain, anatomy, brainMaterial), addSurface(files.finding, annotation, tumorMaterial)]);
+      if (closed) return;
+      finding.current = data.finding;
+      viewer.current = createViewer(canvas.current!, setStatus, () => onFindingRef.current(data.finding),
+        anatomy, data.marker, overlay.current!, setAR, new Group(), annotation, () => {});
+      setReady(true);
+      setStatus('Tap the yellow marker to inspect its MRI slices.');
+    }).catch((error: unknown) => {
+      if (!closed) setStatus(error instanceof Error ? error.message : 'Could not open the local 3D case.');
+    });
+    void navigator.xr?.isSessionSupported('immersive-ar')
+      .then((value) => { if (!closed) setSupported(value); })
+      .catch(() => {});
+    return () => {
+      closed = true;
+      viewer.current?.dispose();
+      viewer.current = null;
+      for (const group of [anatomy, annotation]) {
+        group.traverse((part) => { if (part instanceof Mesh) part.geometry.dispose(); });
+      }
+      brainMaterial.dispose();
+      tumorMaterial.dispose();
+    };
+  }, [files]);
+
+  function move(event: PointerEvent<HTMLDivElement>) {
+    const gesture = drag.current;
+    if (gesture?.id !== event.pointerId) return;
+    const dx = event.clientX - gesture.x;
+    const dy = event.clientY - gesture.y;
+    if (!gesture.moved && Math.hypot(dx, dy) < 8) return;
+    drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: true };
+    viewer.current?.rotateAR(dx, dy);
+  }
+  function release(event: PointerEvent<HTMLDivElement>) {
+    const gesture = drag.current;
+    drag.current = null;
+    if (gesture?.id !== event.pointerId || gesture.moved ||
+      Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) >= 8) return;
+    const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
+    viewer.current?.tapAR(2 * (event.clientX - left) / width - 1, 1 - 2 * (event.clientY - top) / height);
+  }
+
+  async function exit(showFinding: boolean) {
+    try {
+      await viewer.current?.endAR();
+      if (showFinding && finding.current) onFinding(finding.current);
+    } catch {
+      setStatus('Use the browser’s exit control to close AR.');
+    }
+  }
+
+  return (
+    <section aria-label="Local MRI 3D and AR">
+      <h3>Local MRI 3D and AR</h3>
+      <canvas ref={canvas} aria-label="Interactive MRI model with finding marker" />
+      <p role="status">{status}</p>
+      <div className="actions">
+        <button disabled={!ready || !supported} onClick={() => void viewer.current?.startAR().catch((error: Error) => setStatus(error.message))}>View local MRI in AR</button>
+        <button disabled={!ready} onClick={() => { if (finding.current) onFinding(finding.current); }}>Inspect local finding</button>
+      </div>
+      <div ref={overlay} className="ar-overlay">
+        {(ar === 'placed' || ar === 'selected') && (
+          <div className="ar-gesture" aria-hidden="true"
+            onPointerDown={(event) => {
+              if (!event.isPrimary) return;
+              drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
+              event.currentTarget.setPointerCapture(event.pointerId);
+            }}
+            onPointerMove={move} onPointerUp={release} onLostPointerCapture={() => { drag.current = null; }} />
+        )}
+        {ar !== 'inactive' && (
+          <section className="ar-panel">
+            <p>{ar === 'placing' ? 'Aim at a table and tap when the ring appears.' : 'Swipe to rotate. Tap the yellow marker for the finding.'}</p>
+            <div className="actions">
+              {ar !== 'placing' && (
+                <>
+                  <button onClick={() => viewer.current?.zoomAR(-1)}>Zoom out</button>
+                  <button onClick={() => viewer.current?.zoomAR(1)}>Zoom in</button>
+                  <button onClick={() => viewer.current?.repositionAR()}>Reposition</button>
+                  <button onClick={() => void exit(true)}>View local MRI slices</button>
+                </>
+              )}
+              <button onClick={() => void exit(false)}>Exit AR</button>
+            </div>
+          </section>
+        )}
+      </div>
+    </section>
+  );
+}

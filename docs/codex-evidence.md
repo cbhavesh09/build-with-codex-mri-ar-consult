@@ -151,3 +151,11 @@
 - Model and reasoning effort. Unknown.
 - Evidence. [Local controls](../src/local-mri.tsx), [slice loader](../src/slices.tsx), and [setup instructions](../README.md#open-an-mri-locally). Browser and phone runtime verification are pending.
 - Local 3D follow-up. Codex generalized the existing CT surface renderer, kept local GLB resources self-contained, and connected the MRI export script to optional brain and finding surfaces. The two meshes retain their exported spatial relationship. Model and reasoning effort are unknown. [Local MRI 3D walkthrough](../README.md#open-an-mri-locally).
+
+### Imported-case AR and optional Gemini
+
+- Task. Reuse tabletop placement and marker navigation for a locally prepared case, exercise the export on a second sample, and offer an optional Gemini explanation of the bundled case.
+- Capability and fit. Codex added file checksums to the exporter, reused the shared Three.js WebXR viewer, prepared UCSF-PDGM-0005 locally, and tested the fixed-text Gemini request using a mocked response. Imported files are not sent in the Gemini request.
+- Model and reasoning effort. Codex model and reasoning effort are unknown. The optional text model is Gemini 3.5 Flash-Lite. MONAI remains the separate local segmentation model.
+- Evidence. [Local AR walkthrough](../README.md#open-an-mri-locally) · [Optional API setup](../README.md#optional-gemini-explanation) · [Viewer tests](../tests/mri-case.test.ts). The imported-case Redmi interaction and a live Gemini request with an authorized key are pending.
+- Verification. Both local exports passed the four-file checksum check. The second case's marked point is voxel (88, 138, 86) in label 2. MONAI yielded whole-tumor Dice 0.809 in 62.9 seconds on CPU for case 0005. Google accepted the Pages origin and key header on a credential-free CORS preflight. The browser test used a mocked generation response.

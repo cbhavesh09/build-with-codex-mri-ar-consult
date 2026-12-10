@@ -3,6 +3,15 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
+export async function loadLocalGlb(file: File) {
+  const manager = new THREE.LoadingManager();
+  manager.setURLModifier((url) => {
+    if (url.startsWith('blob:') || url.startsWith('data:')) return url;
+    throw new Error('The local viewer only supports self-contained GLB files.');
+  });
+  return (await new GLTFLoader(manager).parseAsync(await file.arrayBuffer(), '')).scene;
+}
+
 export function LocalSurface({ file, finding, title }: { file: File; finding?: File; title: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [status, setStatus] = useState('Loading 3D surfaces…');
@@ -45,16 +54,8 @@ export function LocalSurface({ file, finding, title }: { file: File; finding?: F
     observer.observe(target);
     controls.addEventListener('change', render);
     const model = new THREE.Group();
-    const manager = new THREE.LoadingManager();
-    manager.setURLModifier((url) => {
-      if (url.startsWith('blob:') || url.startsWith('data:')) return url;
-      throw new Error('The local viewer only supports self-contained GLB files.');
-    });
-    const loader = new GLTFLoader(manager);
     async function loadMesh(input: File, surfaceMaterial: THREE.Material) {
-      const bytes = await input.arrayBuffer();
-      if (controller.signal.aborted) return;
-      const { scene: loaded } = await loader.parseAsync(bytes, '');
+      const loaded = await loadLocalGlb(input);
       const aborted = controller.signal.aborted;
       loaded.traverse((object) => {
         if (!(object instanceof THREE.Mesh)) return;

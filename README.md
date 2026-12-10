@@ -35,7 +35,13 @@ To include 3D, run the case exporter on a skull-stripped MRI and matching annota
 python scripts/prepare_case.py case-input/skull-stripped.nii.gz case-input/annotation.nii.gz case-input/local-mri-export
 ```
 
-In **Local MRI viewer**, select the exported scan and mask. Expand **Add 3D surfaces from the same export**, then choose `brain.glb` and optionally `tumor.glb`. The viewer preserves the meshes' shared coordinates and displays them next to the slice workflow. The browser displays these prepared surfaces. Local-case AR and automatic segmentation are separate from this workflow.
+In **Local MRI viewer**, select the exported scan and mask. Expand **Add 3D surfaces from the same export**, then choose `brain.glb` and optionally `tumor.glb`. To enable the linked marker and tabletop AR, select all four files and the same export's `case.json`. Regenerate older exports to include SHA-256 checksums. The viewer verifies the four files against the manifest before enabling the marker. Select **View local MRI in AR** on a supported phone, then place and swipe the model. Tap the yellow marker and choose **View local MRI slices** to inspect the finding.
+
+The local export was exercised with two [UCSF-PDGM](https://www.cancerimagingarchive.net/collection/ucsf-pdgm/) cases, 0004 and 0005. The second case can be reproduced with the T1c volume and tumor mask from the [pinned per-case mirror](https://huggingface.co/datasets/MedOtter/UCSF-PDGM/tree/e9372219cf1cd2fdd52260cd45f7514b4aa7638e/UCSF-PDGM-0005). The deployed sample continues to be case 0004.
+
+## Optional Gemini explanation
+
+In **Consultation mode** for the original demo annotation, expand **Try a Gemini explanation** and use a key from your own [Google AI Studio](https://aistudio.google.com/apikey) project. The button sends fixed demo text directly to Gemini 3.5 Flash-Lite. The key is cleared from the form on submit and is kept out of app storage and the repository. This is a browser request, so the key is visible to your browser. The built-in explanation works without the API. Availability and charges depend on your Google project and [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing).
 
 ## Real head CT reconstruction
 
@@ -58,6 +64,8 @@ python scripts/segment_mri_experiment.py case-input/brats-model.pt case-input/UC
 ```
 
 The CPU run produced `prediction.nii.gz` and `metrics.json`. On this single case, whole-tumor Dice was **0.911** against the supplied reference, with 35,592 predicted voxels, 41,919 reference voxels, and 35,297 overlapping voxels. Inference took 63.5 seconds with a 128 × 128 × 96 sliding window. The result is a feasibility check on one known annotated case. The public MRI viewer uses the supplied annotation.
+
+The same configuration on UCSF-PDGM-0005 produced **0.809** Dice in 62.9 seconds, with 20,047 predicted voxels, 28,419 reference voxels, and 19,599 overlapping voxels. These two cases show that the pipeline runs and that overlap varies by case. They do not establish clinical performance.
 
 To compare on a phone, copy `case-input/mri-experiment/prediction.nii.gz` to the phone's Downloads folder. Open the live demo, choose **Inspect annotated finding**, then choose **Open local AI prediction** and select the file. Switch between **Original annotation** and **AI prediction** in the slice panel. The crosshair stays in place when you switch. The selected surface and marker update in the 3D viewer and carry over into AR. Tap the marker to jump to a point inside the active mask. The prediction file and surface stay in the browser.
 

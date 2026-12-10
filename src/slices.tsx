@@ -181,7 +181,7 @@ export function Slices({
     <section ref={section} aria-label={`${modality} cross-sections`}>
       <h2>{localMri ? 'Local MRI' : modality} cross-sections</h2>
       {localMri && <p>{localMri.scan.name}</p>}
-      {focus && <p>Opened from the tapped brain surface.</p>}
+      {focus && <p>{localMri ? 'Opened at the exported finding.' : 'Opened from the tapped brain surface.'}</p>}
       {status && <p role="status">{status}</p>}
       {localMaskStatus && <p role="status">{localMaskStatus}</p>}
       {!localMri && !ctSource && ready && (

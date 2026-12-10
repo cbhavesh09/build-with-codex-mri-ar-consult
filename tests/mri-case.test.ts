@@ -6,6 +6,8 @@ import { Matrix4, Vector3 } from 'three';
 import { createCoordinateMap, type Affine, type Point3 } from '../src/coordinates.ts';
 import { buildPredictionSurface } from '../src/prediction-surface.ts';
 import { createRegionLookup } from '../src/regions.ts';
+import { generateDemoExplanation } from '../src/demo-ai.ts';
+import { readLocalCase } from '../src/local-case.ts';
 
 const bundle = new URL('../public/cases/ucsf-0004/', import.meta.url);
 const reference = new URL('../public/reference/mni152/', import.meta.url);
@@ -113,4 +115,36 @@ test('every region and consultation explanation has a bundled audio clip', () =>
     assert.ok(audio.length > 1000, clip);
     assert.equal(audio.toString('ascii', 0, 3), 'ID3', clip);
   }
+});
+
+test('Gemini sends fixed demo text and reads the explanation response', async () => {
+  const result = await generateDemoExplanation('test-key', async (url, options) => {
+    assert.match(String(url), /generativelanguage\.googleapis\.com/);
+    assert.equal(new Headers(options?.headers).get('x-goog-api-key'), 'test-key');
+    const payload = JSON.parse(String(options?.body));
+    assert.equal(payload.contents[0].parts.length, 1);
+    assert.match(payload.contents[0].parts[0].text, /public research brain MRI/);
+    return Response.json({ candidates: [{ content: { parts: [{ text: 'A sample explanation.' }] } }] });
+  });
+  assert.equal(result, 'A sample explanation.');
+  await assert.rejects(generateDemoExplanation('test-key', async () => new Response(null, { status: 429 })), /quota/);
+});
+
+test('imported case verifies all four files before returning a linked marker', async () => {
+  const source = 'same export';
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(source));
+  const checksum = Buffer.from(bytes).toString('hex');
+  const matrix = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+  const files = {
+    scan: new File([source], 'scan.nii.gz'),
+    mask: new File([source], 'mask.nii.gz'),
+    brain: new File([source], 'brain.glb'),
+    finding: new File([source], 'tumor.glb'),
+    manifest: new File([JSON.stringify({
+      finding: [1, 2, 3], voxelToScan: matrix, scanToMesh: matrix,
+      sha256: Object.fromEntries(['scan.nii.gz', 'mask.nii.gz', 'brain.glb', 'tumor.glb'].map((name) => [name, checksum])),
+    })], 'case.json'),
+  };
+  assert.deepEqual(await readLocalCase(files), { finding: [1, 2, 3], marker: [1, 2, 3] });
+  await assert.rejects(readLocalCase({ ...files, mask: new File(['different export'], 'mask.nii.gz') }), /mask\.nii\.gz/);
 });
