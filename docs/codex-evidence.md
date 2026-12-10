@@ -56,4 +56,5 @@
 - Task. Preserve the selected finding while presenting a plain-language transcript and optional read-aloud, and allow the browser camera to be restored later.
 - Capability and fit. Codex edited the viewer and used shell verification. The explanation is fixed and grounded in the included annotation. Browser speech uses an installed English device voice and bookmarks use local storage.
 - Model and reasoning effort. Unknown.
-- Evidence. [Consultation panel](../src/consultation.tsx) and [bookmark storage](../src/bookmark.ts). Physical verification of speech and the annotated AR case remains pending.
+- Evidence. [Consultation panel](../src/consultation.tsx), [bookmark storage](../src/bookmark.ts), and [successful Pages deployment](https://github.com/cbhavesh09/build-with-codex-mri-ar-consult/actions/runs/48515532786).
+- Physical test. On 10 December 2026 the entrant confirmed testing the consultation and saved-view update on their phone, previously identified as the Redmi Note 9 Pro. Individual speech, marker alignment, and annotated AR steps were not reported separately.
