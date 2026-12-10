@@ -4,7 +4,7 @@ main { width: min(960px, 92%); margin: 2rem auto; }
 h1 { margin-bottom: .4rem; }
 p, span { color: #b7c7da; }
 canvas { display: block; width: 100%; height: min(55vh, 540px); min-height: 240px; border-radius: 12px; touch-action: none; }
-.actions { display: flex; align-items: center; gap: 1rem; margin-top: 1rem; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 1rem; }
 button { flex: none; border: 0; border-radius: 6px; padding: .65rem .9rem; background: #a5e6dc; color: #10262c; font: inherit; font-weight: 650; }
 button:disabled { opacity: .55; }
 a { color: #a5e6dc; }

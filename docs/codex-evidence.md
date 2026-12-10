@@ -50,3 +50,10 @@
 - Model and reasoning effort. Unknown.
 - Evidence. [Case provenance](../README.md#sample-provenance-and-preparation), [export script](../scripts/prepare_case.py), and [slice view](../src/slices.tsx).
 - Verification. The 240 × 240 × 155 MRI and mask share an affine. The selected voxel (164, 151, 107) is inside label 1. Coordinate tests, TypeScript, and the production build passed. The Redmi MRI interaction retest is pending.
+
+### Consultation mode and bookmarks
+
+- Task. Preserve the selected finding while presenting a plain-language transcript and optional read-aloud, and allow the browser camera to be restored later.
+- Capability and fit. Codex edited the viewer and used shell verification. The explanation is fixed and grounded in the included annotation. Browser speech uses an installed English device voice and bookmarks use local storage.
+- Model and reasoning effort. Unknown.
+- Evidence. [Consultation panel](../src/consultation.tsx) and [bookmark storage](../src/bookmark.ts). Physical verification of speech and the annotated AR case remains pending.

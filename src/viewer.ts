@@ -99,6 +99,14 @@ export function createViewer(
   });
 
   return {
+    getView() {
+      return { position: camera.position.toArray(), target: controls.target.toArray() };
+    },
+    restoreView(view: { position: Point3; target: Point3 }) {
+      camera.position.fromArray(view.position);
+      controls.target.fromArray(view.target);
+      controls.update();
+    },
     async startAR() {
       if (!navigator.xr || session) return;
       let active: XRSession;

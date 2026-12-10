@@ -5,6 +5,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createViewer } from './viewer';
 import { caseBase, loadCase, type MriCase } from './mri-case';
 import { Slices } from './slices';
+import { Consultation } from './consultation';
+import { readBookmark, saveBookmark } from './bookmark';
 import './style.css';
 
 function App() {
@@ -15,6 +17,8 @@ function App() {
   const [starting, setStarting] = useState(false);
   const [mriCase, setMriCase] = useState<MriCase>();
   const [selection, setSelection] = useState(0);
+  const [consultation, setConsultation] = useState(false);
+  const [bookmarkStatus, setBookmarkStatus] = useState('');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -77,6 +81,32 @@ function App() {
     }
   }
 
+  function saveView() {
+    if (!viewer.current) return;
+    try {
+      saveBookmark(viewer.current.getView());
+      setBookmarkStatus('Finding and camera view saved on this device.');
+    } catch {
+      setBookmarkStatus('Could not save the view in this browser.');
+    }
+  }
+
+  function restoreView() {
+    if (!viewer.current) return;
+    try {
+      const saved = readBookmark();
+      if (!saved) {
+        setBookmarkStatus('No saved view on this device.');
+        return;
+      }
+      viewer.current.restoreView(saved);
+      setSelection((value) => value + 1);
+      setBookmarkStatus('Saved view restored.');
+    } catch {
+      setBookmarkStatus('Could not open the saved view.');
+    }
+  }
+
   return (
     <main>
       <header>
@@ -89,7 +119,18 @@ function App() {
         <span>{supported ? 'Point at a table and tap to place.' : 'AR requires a compatible device and browser over HTTPS.'}</span>
       </div>
       <p role="status">{status}</p>
-      <button disabled={!mriCase} onClick={() => setSelection((value) => value + 1)}>Inspect annotated finding</button>
+      <div className="actions">
+        <button disabled={!mriCase} onClick={() => setSelection((value) => value + 1)}>Inspect annotated finding</button>
+        <button disabled={!mriCase} onClick={restoreView}>Restore saved view</button>
+        {!!selection && <button onClick={saveView}>Save current view</button>}
+        {!!selection && (
+          <button aria-pressed={consultation} onClick={() => setConsultation(!consultation)}>
+            Consultation mode
+          </button>
+        )}
+      </div>
+      {bookmarkStatus && <p role="status">{bookmarkStatus}</p>}
+      {consultation && <Consultation />}
       {!!selection && mriCase && <Slices finding={mriCase.finding} selection={selection} />}
       <p>Source annotation and MRI from <a href="https://doi.org/10.7937/tcia.bdgf-8v37">UCSF-PDGM via The Cancer Imaging Archive</a> (CC BY 4.0).</p>
     </main>
