@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { createCoordinateMap, type Affine, type Point3 } from '../src/coordinates.ts';
+import { buildPredictionSurface } from '../src/prediction-surface.ts';
 
 const bundle = new URL('../public/cases/ucsf-0004/', import.meta.url);
 const reference = new URL('../public/reference/mni152/', import.meta.url);
@@ -62,4 +63,19 @@ test('release includes the three GLB surfaces and the reference copyright notice
   const license = readFileSync(new URL('LICENSE.txt', reference), 'utf8');
   assert.match(license, /Copyright.*Louis Collins/);
   assert.match(license, /Permission to use, copy, modify, and distribute/);
+});
+
+test('prediction surface places a marker on a positive voxel and omits internal faces', () => {
+  const result = buildPredictionSurface(
+    [0, 1, 1], [3, 1, 1],
+    ([x, y, z]) => [x + 10, y, z],
+    ([x, y, z]) => [x * 0.001, y * 0.001, z * 0.001],
+    [10, 0, 0],
+  );
+  assert.deepEqual(result.finding, [11, 0, 0]);
+  assert.deepEqual(result.markerPosition, [0.011, 0, 0]);
+  assert.equal(result.geometry.getAttribute('position').count, 60);
+  result.geometry.dispose();
+  assert.throws(() => buildPredictionSurface([0], [1, 1, 1], (point) => point, (point) => point, [0, 0, 0]),
+    /no labeled voxels/);
 });

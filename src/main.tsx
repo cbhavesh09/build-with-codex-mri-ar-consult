@@ -26,6 +26,7 @@ function App() {
   const [referenceAvailable, setReferenceAvailable] = useState(false);
   const [compare, setCompare] = useState(false);
   const [showInside, setShowInside] = useState(true);
+  const [predictionVisible, setPredictionVisible] = useState(false);
   const [ctSource, setCtSource] = useState<string | File>();
   const [ctSurface, setCtSurface] = useState<File>();
   const [ctRevision, setCtRevision] = useState(0);
@@ -35,6 +36,7 @@ function App() {
     const controller = new AbortController();
     const { signal } = controller;
     const anatomy = new Group();
+    const annotation = new Group();
     const reference = new Group();
     const brainMaterial = new MeshStandardMaterial({
       color: '#b0bdd2', transparent: true, opacity: 0.68, depthWrite: false,
@@ -61,13 +63,13 @@ function App() {
     void Promise.all([
       loadCase(signal),
       addMesh(`${caseBase}brain.glb`, anatomy, brainMaterial, 1),
-      addMesh(`${caseBase}tumor.glb`, anatomy, tumorMaterial, 0),
+      addMesh(`${caseBase}tumor.glb`, annotation, tumorMaterial, 0),
     ]).then(([data]) => {
       if (signal.aborted) return;
       viewer.current = createViewer(
         canvas.current!, setStatus, () => setSelection((value) => value + 1),
         anatomy, data.coordinates.toMesh(data.finding),
-        arOverlay.current!, setARState, reference,
+        arOverlay.current!, setARState, reference, annotation,
       );
       setMriCase(data);
       setStatus('Drag to rotate. Scroll or pinch to zoom.');
@@ -85,6 +87,7 @@ function App() {
       viewer.current?.dispose();
       viewer.current = null;
       anatomy.traverse((object) => { if (object instanceof Mesh) object.geometry.dispose(); });
+      annotation.traverse((object) => { if (object instanceof Mesh) object.geometry.dispose(); });
       reference.traverse((object) => { if (object instanceof Mesh) object.geometry.dispose(); });
       caseSurface.current = null;
       brainMaterial.dispose();
@@ -192,6 +195,7 @@ function App() {
         )}
         {arState !== 'inactive' && (
           <section className="ar-panel">
+            <p>{predictionVisible ? 'AI prediction' : 'Original annotation'}</p>
             <p role="status">{{
               placing: 'Aim at a table and tap when the ring appears.',
               placed: 'Swipe left, right, up, or down to rotate. Tap the yellow marker to select the finding.',
@@ -227,14 +231,17 @@ function App() {
         <span>{supported ? 'Point at a table and tap to place.' : 'AR requires a compatible device and browser over HTTPS.'}</span>
       </div>
       <p role="status">{status}</p>
+      {predictionVisible && <p>Showing the experimental AI prediction in 3D and AR.</p>}
       {compare && (
         <section aria-label="Comparison legend">
           <ul className="comparison-legend">
             <li><span className="swatch case-swatch" aria-hidden="true" /> MRI case</li>
-            <li><span className="swatch finding-swatch" aria-hidden="true" /> Annotated tumor</li>
+            <li><span className={`swatch ${predictionVisible ? 'prediction-swatch' : 'finding-swatch'}`} aria-hidden="true" />
+              {predictionVisible ? 'AI prediction' : 'Annotated tumor'}
+            </li>
             <li><span className="swatch reference-swatch" aria-hidden="true" /> MNI152 reference</li>
           </ul>
-          <p>Use the average brain as a guide to overall shape and orientation. The two outer surfaces may look similar. To see what this case actually annotates, use <strong>Show inside</strong> or select the marker to check the source MRI. The models are unregistered, so differences in shape are not evidence of disease.</p>
+          <p>Use the average brain as a guide to overall shape and orientation. Use <strong>Show inside</strong> to see the selected mask or select its marker to check the MRI slices.</p>
           <p><a href="https://www.templateflow.org/templates/MNI152NLin2009cAsym/">Reference source</a>
             {' · '}<a href={`${import.meta.env.BASE_URL}reference/mni152/LICENSE.txt`}>Reference license</a>
           </p>
@@ -251,8 +258,16 @@ function App() {
         )}
       </div>
       {bookmarkStatus && <p role="status">{bookmarkStatus}</p>}
-      {consultation && <Consultation />}
-      {!!selection && mriCase && <Slices finding={mriCase.finding} selection={selection} />}
+      {consultation && <Consultation prediction={predictionVisible} />}
+      {!!selection && mriCase && (
+        <Slices finding={mriCase.finding} selection={selection} toMesh={mriCase.coordinates.toMesh}
+          onPrediction={(surface) => viewer.current?.setPrediction(surface)}
+          onOverlayChange={(source) => {
+            const isPrediction = source === 'prediction';
+            viewer.current?.showPrediction(isPrediction);
+            setPredictionVisible(isPrediction);
+          }} />
+      )}
       <p>Source annotation and MRI from <a href="https://doi.org/10.7937/tcia.bdgf-8v37">UCSF-PDGM via The Cancer Imaging Archive</a> (CC BY 4.0).</p>
       <section aria-labelledby="ct-heading">
         <h2 id="ct-heading">CT viewer</h2>

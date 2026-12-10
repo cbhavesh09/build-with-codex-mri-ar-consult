@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { Point3 } from './coordinates';
+import type { PredictionSurface } from './prediction-surface';
 
 export function createViewer(
   canvas: HTMLCanvasElement,
@@ -11,6 +12,7 @@ export function createViewer(
   overlay: HTMLElement,
   setARState: (state: 'inactive' | 'placing' | 'placed' | 'selected') => void,
   reference: THREE.Group,
+  annotation: THREE.Group,
 ) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
@@ -35,6 +37,12 @@ export function createViewer(
   pivot.rotation.order = 'YXZ';
   contents.position.y = -pivot.position.y;
   contents.add(anatomy);
+  contents.add(annotation);
+  const predictionMaterial = new THREE.MeshStandardMaterial({
+    color: '#3cc9e8', emissive: '#10576b', emissiveIntensity: 0.55, side: THREE.DoubleSide,
+  });
+  let predictionMesh: THREE.Mesh | undefined;
+  let predictionMarker: Point3 | undefined;
   pivot.add(contents);
   model.add(pivot);
   const marker = new THREE.Mesh(
@@ -145,6 +153,22 @@ export function createViewer(
   });
 
   return {
+    setPrediction(surface: PredictionSurface) {
+      if (predictionMesh) {
+        contents.remove(predictionMesh);
+        predictionMesh.geometry.dispose();
+      }
+      predictionMesh = new THREE.Mesh(surface.geometry, predictionMaterial);
+      predictionMesh.visible = false;
+      predictionMarker = surface.markerPosition;
+      contents.add(predictionMesh);
+    },
+    showPrediction(enabled: boolean) {
+      if (!predictionMesh || !predictionMarker) return;
+      predictionMesh.visible = enabled;
+      annotation.visible = !enabled;
+      marker.position.fromArray(enabled ? predictionMarker : markerPosition);
+    },
     compareReference(enabled: boolean) {
       comparing = enabled;
       reference.visible = enabled;
@@ -262,6 +286,8 @@ export function createViewer(
       controls.dispose();
       marker.geometry.dispose();
       marker.material.dispose();
+      predictionMesh?.geometry.dispose();
+      predictionMaterial.dispose();
       reticle.geometry.dispose();
       reticle.material.dispose();
       renderer.dispose();

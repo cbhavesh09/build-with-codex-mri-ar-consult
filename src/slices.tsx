@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Niivue, NVImage } from '@niivue/niivue';
 import { caseBase } from './mri-case';
 import type { Point3 } from './coordinates';
+import { buildPredictionSurface, type PredictionSurface } from './prediction-surface';
 
 function centerFinding(viewer: Niivue, finding: Point3) {
   viewer.scene.crosshairPos = viewer.mm2frac([...finding]);
@@ -20,15 +21,20 @@ function sharesGrid(scan: NVImage, mask: NVImage) {
 }
 
 export function Slices({
-  finding, selection = 0, ctSource,
+  finding, selection = 0, ctSource, toMesh, onPrediction, onOverlayChange,
 }: {
   finding?: Point3;
   selection?: number;
   ctSource?: string | File;
+  toMesh?: (point: Point3) => Point3;
+  onPrediction?: (surface: PredictionSurface) => void;
+  onOverlayChange?: (source: 'annotation' | 'prediction') => void;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const readyViewer = useRef<Niivue>(null);
   const prediction = useRef<NVImage>(null);
+  const predictionFinding = useRef<Point3>(null);
+  const activeFinding = useRef<Point3 | undefined>(finding);
   const modality = ctSource ? 'CT' : 'MRI';
   const [status, setStatus] = useState(`Loading ${modality} slices…`);
   const [ready, setReady] = useState(false);
@@ -77,7 +83,7 @@ export function Slices({
   }, [finding, ctSource, modality]);
 
   useEffect(() => {
-    if (readyViewer.current && finding) centerFinding(readyViewer.current, finding);
+    if (readyViewer.current && activeFinding.current) centerFinding(readyViewer.current, activeFinding.current);
   }, [finding, selection]);
 
   function switchOverlay(source: 'annotation' | 'prediction') {
@@ -87,12 +93,14 @@ export function Slices({
     viewer.setOpacity(1, source === 'annotation' ? 0.5 : 0);
     viewer.setOpacity(viewer.volumes.indexOf(mask), source === 'prediction' ? 0.5 : 0);
     viewer.drawScene();
+    activeFinding.current = source === 'prediction' ? predictionFinding.current ?? undefined : finding;
     setOverlay(source);
+    onOverlayChange?.(source);
   }
 
   async function openPrediction(file: File) {
     const viewer = readyViewer.current;
-    if (!viewer) return;
+    if (!viewer || !finding || !toMesh || !onPrediction) return;
     setPredictionError('');
     setLoadingPrediction(true);
     try {
@@ -105,10 +113,20 @@ export function Slices({
       if ((mask.nFrame4D ?? 1) > 1 || !sharesGrid(viewer.volumes[0], mask)) {
         throw new Error('The prediction must match the demo MRI grid and orientation.');
       }
+      const dimensions = mask.dimsRAS!.slice(1, 4) as [number, number, number];
+      const affine = mask.matRAS!;
+      const surface = buildPredictionSurface(
+        mask.img2RAS(), dimensions, (voxel) => {
+          const [x, y, z] = mask.vox2mm([...voxel], affine);
+          return [x, y, z];
+        }, toMesh, finding,
+      );
       const crosshair = [...viewer.scene.crosshairPos] as typeof viewer.scene.crosshairPos;
       viewer.addVolume(mask);
       if (prediction.current) viewer.removeVolume(prediction.current);
       prediction.current = mask;
+      predictionFinding.current = surface.finding;
+      onPrediction(surface);
       viewer.scene.crosshairPos = crosshair;
       setPredictionName(file.name);
       switchOverlay('prediction');
@@ -144,7 +162,7 @@ export function Slices({
           )}
           <p role="status">{loadingPrediction ? 'Loading local prediction…' : `Showing ${overlay === 'annotation' ? 'the original annotation' : `the experimental AI prediction (${predictionName})`}.`}</p>
           {predictionError && <p role="alert">{predictionError}</p>}
-          <p>The 3D model and yellow marker show the original annotation.</p>
+          <p>This choice also changes the 3D surface and marker in the browser and in AR.</p>
         </fieldset>
       )}
       <canvas className="slice-canvas" ref={canvas} aria-label={`Axial, coronal, and sagittal ${modality} slices`} />
