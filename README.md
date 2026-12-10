@@ -5,7 +5,7 @@ Explore one annotated brain MRI in interactive 3D, on the original slices, or in
 ## Judge walkthrough
 
 1. Open the [live demo](https://cbhavesh09.github.io/build-with-codex-mri-ar-consult/) and select **Inspect annotated finding**. The crosshair lands inside the highlighted region in all three MRI planes.
-2. Turn on **Consultation mode** to see the plain-language transcript. Try **Read aloud** if an English device voice is installed.
+2. Turn on **Consultation mode** to see the plain-language transcript and select **Read aloud**.
 3. Try **Compare reference brain** for anatomy context. Use **Show inside** to switch between the outer surface and a view that reveals the supplied tumor annotation.
 4. On a supported Android phone, select **View in AR**, place the model, swipe to rotate, and tap the yellow marker. Open the same MRI slices from the AR controls.
 
@@ -66,13 +66,21 @@ The entrant verified placement lock and the marker-to-slices flow on a Redmi Not
 
 In AR, swipe left or right to turn the model and up or down to tilt it. **Zoom out** and **Zoom in** adjust its scale. Tap the yellow marker or open **View MRI slices** to inspect the linked scan.
 
-Select **Cutaway** and move **Cut height** to clip the tabletop model and its active finding surface. The cut follows the model as you rotate and scale it. Use **View MRI slices** for the original image planes and overlay.
+Select **Cutaway** and move **Cut height** to remove part of the brain shell while keeping the selected tumor surface visible. This reveals where the finding sits under the outer anatomy. Use **View MRI slices** for the original image planes and overlay.
 
 ## Identify a brain region
 
 Tap the MRI brain surface in the browser or after placing it in AR. The viewer shows the nearest named CerebrA region within 6 mm in atlas space. Tapping the yellow finding marker still opens the linked MRI. The region name is an approximate atlas lookup based on a whole-brain affine fit. Points without a nearby atlas label stay unnamed.
 
-If the device has a local English voice, a tap reads the region name and says whether the supplied tumor annotation overlaps that atlas region. The same explanation appears on screen, and **Read region** replays it. The overlap uses the supplied annotation even when the experimental AI prediction is selected.
+The demo plays bundled English audio on a region tap, so it does not depend on an installed voice. **Read region** replays it when required by the browser. The overlap uses the supplied annotation even when the experimental AI prediction is selected. The on-screen transcript is always available.
+
+The clips were generated from the demo's fixed text with eSpeak NG via [Spellophone](https://spellophone.spellingcreator.org/guide/node) and encoded with FFmpeg. To regenerate with Node.js 24 and FFmpeg installed:
+
+```sh
+mkdir -p case-input/speech-tools
+pnpm --dir case-input/speech-tools add @spelling-creator/spellophone@0.2.1
+node scripts/prepare_narration.mjs
+```
 
 The labels come from Manera, Dadar, Fonov, and Collins, [CerebrA](https://doi.org/10.12751/g-node.be5e62), CC0 1.0, distributed via [TemplateFlow MNI152NLin2009cSym](https://www.templateflow.org/templates/MNI152NLin2009cSym/). The matching MNI mask is used for fitting and its [copyright notice](public/reference/mni152/LICENSE.txt) accompanies the project. The public atlas label grid is subsampled to 2 mm. See [prepare_regions.py](scripts/prepare_regions.py) for the affine fit and export.
 

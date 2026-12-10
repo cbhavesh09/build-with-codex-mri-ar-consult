@@ -45,8 +45,9 @@ export async function loadRegions(caseBase: string, signal: AbortSignal) {
   const info: RegionMetadata & { annotatedRegions: string[] } = await metadata.json();
   const lookup = createRegionLookup(info, new Uint8Array(bytes));
   const annotatedRegions = new Set(info.annotatedRegions);
+  const ids = new Map(Object.entries(info.names).map(([id, name]) => [name, id]));
   return (point: Vector3) => {
     const name = lookup(point);
-    return name ? { name, hasAnnotation: annotatedRegions.has(name) } : undefined;
+    return name ? { name, id: ids.get(name)!, hasAnnotation: annotatedRegions.has(name) } : undefined;
   };
 }

@@ -42,20 +42,15 @@ export function createViewer(
   const anatomyBounds = new THREE.Box3().setFromObject(anatomy);
   const cutPlane = new THREE.Plane();
   const localCutPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0));
-  const clippedMaterials = new Set<THREE.Material>();
-  for (const group of [anatomy, annotation]) {
-    group.traverse((object) => {
-      if (!(object instanceof THREE.Mesh)) return;
-      for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
-        clippedMaterials.add(material);
-      }
-    });
-  }
+  anatomy.traverse((object) => {
+    if (!(object instanceof THREE.Mesh)) return;
+    for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+      material.clippingPlanes = [cutPlane];
+    }
+  });
   const predictionMaterial = new THREE.MeshStandardMaterial({
     color: '#3cc9e8', emissive: '#10576b', emissiveIntensity: 0.55, side: THREE.DoubleSide,
   });
-  clippedMaterials.add(predictionMaterial);
-  for (const material of clippedMaterials) material.clippingPlanes = [cutPlane];
   let predictionMesh: THREE.Mesh | undefined;
   let predictionMarker: Point3 | undefined;
   pivot.add(contents);

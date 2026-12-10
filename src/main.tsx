@@ -7,7 +7,8 @@ import { caseBase, loadCase, type MriCase } from './mri-case';
 import { Slices } from './slices';
 import { CtSurface } from './ct-surface';
 import { loadRegions } from './regions';
-import { speakOnDevice, stopSpeech } from './speech';
+import { playNarration, stopSpeech } from './speech';
+import { explainRegion } from './narration-text';
 import { Consultation } from './consultation';
 import { readBookmark, saveBookmark } from './bookmark';
 import './style.css';
@@ -20,6 +21,7 @@ function App() {
   const [arSection, setARSection] = useState<number>();
   const [region, setRegion] = useState('');
   const [regionExplanation, setRegionExplanation] = useState('');
+  const [regionClip, setRegionClip] = useState('');
   const [regionSpeechStatus, setRegionSpeechStatus] = useState('');
   const viewer = useRef<ReturnType<typeof createViewer>>(null);
   const [supported, setSupported] = useState(false);
@@ -79,6 +81,7 @@ function App() {
           stopSpeech();
           setRegion('');
           setRegionExplanation('');
+          setRegionClip('');
           setRegionSpeechStatus('');
           setSelection((value) => value + 1);
         },
@@ -88,6 +91,7 @@ function App() {
           if (state === 'inactive') setARSection(undefined);
         }, reference, annotation, (point) => {
           setRegionExplanation('');
+          setRegionClip('');
           setRegionSpeechStatus('');
           if (!lookupRegion) {
             setRegion(regionLoadFailed ? 'Atlas labels are unavailable on this device.' : 'Atlas labels are loading. Tap again shortly.');
@@ -99,12 +103,12 @@ function App() {
             setRegion('No nearby atlas label for this point.');
             return;
           }
-          const explanation = result.hasAnnotation
-            ? 'The supplied tumor outline overlaps this atlas region in the sample MRI. Open the linked slices to see the annotation.'
-            : 'The supplied annotation has no mapped overlap with this atlas region.';
+          const explanation = explainRegion(result.hasAnnotation);
+          const clip = `region-${result.id}`;
           setRegion(result.name);
           setRegionExplanation(explanation);
-          speakOnDevice(`${result.name}. ${explanation}`, setRegionSpeechStatus);
+          setRegionClip(clip);
+          playNarration(clip, setRegionSpeechStatus);
         },
       );
       setMriCase(data);
@@ -249,7 +253,7 @@ function App() {
             {regionExplanation && (
               <>
                 <p>{regionExplanation}</p>
-                <button onClick={() => speakOnDevice(`${region}. ${regionExplanation}`, setRegionSpeechStatus)}>Read region</button>
+                <button onClick={() => playNarration(regionClip, setRegionSpeechStatus)}>Read region</button>
               </>
             )}
             {regionSpeechStatus && <p role="status">{regionSpeechStatus}</p>}
@@ -302,7 +306,7 @@ function App() {
         <>
           <p>{regionExplanation}</p>
           <div className="actions">
-            <button onClick={() => speakOnDevice(`${region}. ${regionExplanation}`, setRegionSpeechStatus)}>Read region</button>
+            <button onClick={() => playNarration(regionClip, setRegionSpeechStatus)}>Read region</button>
             <button onClick={stopSpeech}>Stop reading</button>
           </div>
         </>

@@ -1,24 +1,22 @@
+import { caseBase } from './mri-case';
+
+let current: HTMLAudioElement | undefined;
+
 export function stopSpeech() {
-  window.speechSynthesis?.cancel();
+  current?.pause();
+  current = undefined;
 }
 
-export function speakOnDevice(text: string, setStatus: (status: string) => void) {
-  const speech = window.speechSynthesis;
-  const voice = speech?.getVoices().find((candidate) =>
-    candidate.localService && /^en\b/i.test(candidate.lang));
-  if (!voice) {
-    setStatus('No English device voice is available. The text is shown on screen.');
-    return;
-  }
+export function playNarration(clip: string, setStatus: (status: string) => void) {
   stopSpeech();
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.voice = voice;
-  utterance.lang = voice.lang;
-  utterance.onerror = (event) => {
-    if (event.error !== 'canceled' && event.error !== 'interrupted') {
-      setStatus('Read-aloud could not start on this device.');
-    }
-  };
   setStatus('');
-  speech.speak(utterance);
+  const audio = new Audio(`${caseBase}narration/${clip}.mp3`);
+  current = audio;
+  void audio.play().catch((error) => {
+    if (current !== audio) return;
+    current = undefined;
+    setStatus(error?.name === 'NotAllowedError'
+      ? 'The browser blocked automatic playback. Tap the read button.'
+      : 'Audio could not play. The explanation is shown on screen.');
+  });
 }

@@ -102,3 +102,12 @@ test('atlas lookup preserves atlas coordinates and leaves distant points unnamed
   }
   assert.equal(lookup(new Vector3(10, 10, 10)), undefined);
 });
+
+test('every region and consultation explanation has a bundled audio clip', () => {
+  const { names } = JSON.parse(readFileSync(new URL('regions.json', bundle), 'utf8'));
+  for (const clip of [...Object.keys(names).map((id) => `region-${id}`), 'annotation', 'prediction']) {
+    const audio = readFileSync(new URL(`narration/${clip}.mp3`, bundle));
+    assert.ok(audio.length > 1000, clip);
+    assert.equal(audio.toString('ascii', 0, 3), 'ID3', clip);
+  }
+});
