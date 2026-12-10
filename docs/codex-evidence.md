@@ -136,3 +136,10 @@
 - Redmi feedback. The browser reported no English device voice, and the entrant asked why the cutaway hid part of the tumor and what a region without overlap meant. Codex generated bundled English clips with eSpeak NG, clarified the transcript, and scoped clipping to the anatomical brain shell so the finding remains visible. [Audio generation](../scripts/prepare_narration.mjs) · [AR walkthrough](../README.md#redmi-note-9-pro-smoke-test). The Codex model and reasoning effort are unknown. Physical retest is pending.
 - Linked region slices. Codex added the inverse scan-to-mesh transform so a 3D or AR surface hit can set the source MRI crosshair. The lookup uses the case coordinates independently of the approximate atlas name. An automated round-trip assertion checks the bundled case transform. The entrant verified on a Redmi Note 9 Pro that the crosshairs go to the tapped point. Model and reasoning effort are unknown.
 - Aligned comparison. Codex exported the symmetric MNI template surface in the CerebrA label grid and applied the existing inverse affine in the browser. Taps on either brain now share one comparison point and one region lookup. The reference geometry itself contains only the public template. [Comparison instructions and limitations](../README.md#compare-anatomy). Model and reasoning effort are unknown. Physical verification is pending.
+
+### Printable consultation summary
+
+- Task. Provide a local summary for discussing the sample. Include the supplied annotation source, the active overlay, and the approximate atlas region and scan point when selected.
+- Capability and fit. Codex reused the viewer and consultation state and used print CSS so the browser produces a text summary without a backend.
+- Model and reasoning effort. Unknown.
+- Evidence. [Summary component](../src/consultation-summary.tsx) and [judge walkthrough](../README.md#judge-walkthrough). Phone print verification is pending.

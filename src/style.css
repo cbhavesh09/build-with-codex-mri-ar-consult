@@ -33,3 +33,19 @@ a { color: #a5e6dc; }
 .ar-panel button { pointer-events: auto; }
 .ar-section { display: flex; align-items: center; gap: .5rem; margin-top: .5rem; }
 .ar-section input { pointer-events: auto; flex: 1; min-width: 0; }
+.consultation-summary {
+  margin: 1rem 0;
+  padding: 1rem;
+  border: 1px solid #496076;
+  border-radius: .75rem;
+}
+.consultation-summary h2 { margin-top: 0; }
+.consultation-summary dt { font-weight: 650; }
+.consultation-summary dd { margin: .25rem 0 .8rem; }
+@media print {
+  :root { background: #fff; color: #111; }
+  .print-summary { width: auto; margin: 0; }
+  .print-summary > :not(.consultation-summary), .summary-actions { display: none !important; }
+  .consultation-summary { padding: 0; border: 0; }
+  .consultation-summary p, .consultation-summary a { color: #111; }
+}

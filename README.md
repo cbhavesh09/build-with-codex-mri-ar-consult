@@ -9,6 +9,8 @@ Explore one annotated brain MRI in interactive 3D, on the original slices, or in
 3. Try **Compare reference brain** for anatomy context. Use **Show inside** to switch between the outer surface and a view that reveals the supplied tumor annotation.
 4. On a supported Android phone, select **View in AR**, place the model, swipe to rotate, and tap the yellow marker. Open the same MRI slices from the AR controls.
 
+Use **Consultation summary** after opening the finding to review the sample source, active overlay, and any selected atlas region. **Print or save PDF** opens the browser's print dialog. The viewer does not upload or store the summary.
+
 The demo uses one publicly licensed sample and its existing tumor annotation. It does not upload or diagnose scans.
 
 ## Import CT locally

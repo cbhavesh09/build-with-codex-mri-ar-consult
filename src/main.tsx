@@ -11,6 +11,7 @@ import { playNarration, stopSpeech } from './speech';
 import { explainRegion } from './narration-text';
 import type { Point3 } from './coordinates';
 import { Consultation } from './consultation';
+import { ConsultationSummary } from './consultation-summary';
 import { readBookmark, saveBookmark } from './bookmark';
 import './style.css';
 
@@ -33,6 +34,7 @@ function App() {
   const [mriCase, setMriCase] = useState<MriCase>();
   const [selection, setSelection] = useState(0);
   const [consultation, setConsultation] = useState(false);
+  const [summaryOpen, setSummaryOpen] = useState(false);
   const [bookmarkStatus, setBookmarkStatus] = useState('');
   const [referenceAvailable, setReferenceAvailable] = useState(false);
   const [compare, setCompare] = useState(false);
@@ -250,7 +252,7 @@ function App() {
   }
 
   return (
-    <main>
+    <main className={summaryOpen ? 'print-summary' : undefined}>
       <header>
         <h1>Brain Scan Viewer</h1>
         <p>Annotated MRI case UCSF-PDGM-0004</p>
@@ -360,9 +362,18 @@ function App() {
             Consultation mode
           </button>
         )}
+        {!!selection && (
+          <button aria-expanded={summaryOpen} onClick={() => setSummaryOpen((open) => !open)}>
+            Consultation summary
+          </button>
+        )}
       </div>
       {bookmarkStatus && <p role="status">{bookmarkStatus}</p>}
       {consultation && <Consultation prediction={predictionVisible} />}
+      {summaryOpen && (
+        <ConsultationSummary prediction={predictionVisible} region={regionExplanation ? region : undefined}
+          regionExplanation={regionExplanation} point={regionPoint} onClose={() => setSummaryOpen(false)} />
+      )}
       {!!selection && mriCase && (
         <Slices finding={mriCase.finding} focus={slicePoint} selection={selection} toMesh={mriCase.coordinates.toMesh}
           onPrediction={(surface) => viewer.current?.setPrediction(surface)}

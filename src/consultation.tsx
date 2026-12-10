@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { playNarration, stopSpeech } from './speech';
-import { originalExplanation, predictionExplanation } from './narration-text';
+import { consultationQuestions, originalExplanation, predictionExplanation } from './narration-text';
 
 export function Consultation({ prediction = false }: { prediction?: boolean }) {
   const explanation = prediction ? predictionExplanation : originalExplanation;
@@ -22,10 +22,7 @@ export function Consultation({ prediction = false }: { prediction?: boolean }) {
       </div>
       {speechStatus && <p role="status">{speechStatus}</p>}
       <h3>Questions for a consultation</h3>
-      <ul>
-        <li>Can you show me where this area appears on the scan?</li>
-        <li>What does the radiology report say about this area?</li>
-      </ul>
+      <ul>{consultationQuestions.map((question) => <li key={question}>{question}</li>)}</ul>
     </section>
   );
 }
