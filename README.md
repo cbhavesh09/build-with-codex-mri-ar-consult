@@ -25,6 +25,8 @@ In AR, use **Rotate left**, **Rotate right**, **Zoom out**, and **Zoom in** to a
 
 Choose **Compare reference brain** in the browser to show the annotated case alongside the MNI152 average adult brain. The two surfaces use the same physical scale and camera controls. This is a visual comparison without anatomical registration.
 
+Use **Show inside** to switch the MRI brain between a translucent view of the orange tumor annotation and an opaque view of the outer surface. Select the finding to verify its location on the MRI slices.
+
 The reference surface is derived from the 2 mm brain mask of the ICBM 152 Nonlinear Asymmetrical template (Fonov et al., 2009c), distributed by [TemplateFlow](https://www.templateflow.org/templates/MNI152NLin2009cAsym/). The [MNI license and copyright notice](public/reference/mni152/LICENSE.txt) accompany the exported mesh. See the TemplateFlow page for the template publications and citations.
 
 To regenerate the mesh, download the [source mask](https://templateflow.s3.amazonaws.com/tpl-MNI152NLin2009cAsym/tpl-MNI152NLin2009cAsym_res-02_desc-brain_mask.nii.gz) to `case-input/mni152-brain-mask.nii.gz`. Its SHA-256 is `7a71e9ce99d2af7b68bb5c163908c8e25f4c7a198806fb0893a5c1759b480ecd`. With the preparation dependencies installed, run:

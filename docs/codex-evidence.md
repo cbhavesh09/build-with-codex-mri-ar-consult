@@ -84,3 +84,5 @@
 - Capability and fit. Codex checked the template's redistribution terms, used shell and Python tooling to derive a shareable surface, and wired it into the existing Three.js scene so both brains share the browser camera. The reference stays outside tabletop AR.
 - Model and reasoning effort. Unknown.
 - Evidence. [Comparison and provenance](../README.md#compare-anatomy), [reference export script](../scripts/prepare_reference.py), and [MNI license](../public/reference/mni152/LICENSE.txt).
+- Physical review. The entrant confirmed side-by-side rendering on the Redmi Note 9 Pro and reported that the case surface was too faint, the reference color distracted, and the visual difference was unclear.
+- Follow-up. Codex increased the case surface opacity, used a neutral reference color, added a legend, and provided a toggle between solid and translucent case surfaces. The annotated tumor remains linked to the source slices. The adjusted palette and controls still need a device retest.

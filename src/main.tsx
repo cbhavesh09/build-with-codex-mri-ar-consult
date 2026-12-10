@@ -23,6 +23,8 @@ function App() {
   const [bookmarkStatus, setBookmarkStatus] = useState('');
   const [referenceAvailable, setReferenceAvailable] = useState(false);
   const [compare, setCompare] = useState(false);
+  const [showInside, setShowInside] = useState(true);
+  const caseSurface = useRef<MeshStandardMaterial>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -30,10 +32,13 @@ function App() {
     const anatomy = new Group();
     const reference = new Group();
     const brainMaterial = new MeshStandardMaterial({
-      color: '#99becb', transparent: true, opacity: 0.28, depthWrite: false,
+      color: '#b0bdd2', transparent: true, opacity: 0.68, depthWrite: false,
     });
-    const tumorMaterial = new MeshStandardMaterial({ color: '#ff793b', roughness: 0.75 });
-    const referenceMaterial = new MeshStandardMaterial({ color: '#a5e6dc', roughness: 0.8 });
+    caseSurface.current = brainMaterial;
+    const tumorMaterial = new MeshStandardMaterial({
+      color: '#ff6735', emissive: '#9e2c0b', emissiveIntensity: 0.55, roughness: 0.75,
+    });
+    const referenceMaterial = new MeshStandardMaterial({ color: '#c5b5ad', roughness: 0.8 });
     async function addMesh(url: string, target: Group, material: MeshStandardMaterial, renderOrder: number) {
       const response = await fetch(url, { signal });
       if (!response.ok) throw new Error('Could not download the MRI mesh.');
@@ -76,11 +81,21 @@ function App() {
       viewer.current = null;
       anatomy.traverse((object) => { if (object instanceof Mesh) object.geometry.dispose(); });
       reference.traverse((object) => { if (object instanceof Mesh) object.geometry.dispose(); });
+      caseSurface.current = null;
       brainMaterial.dispose();
       tumorMaterial.dispose();
       referenceMaterial.dispose();
     };
   }, []);
+
+  useEffect(() => {
+    const material = caseSurface.current;
+    if (!material) return;
+    material.transparent = showInside;
+    material.opacity = showInside ? 0.68 : 1;
+    material.depthWrite = !showInside;
+    material.needsUpdate = true;
+  }, [showInside]);
 
   async function startAR() {
     setStarting(true);
@@ -169,15 +184,24 @@ function App() {
           viewer.current?.compareReference(!compare);
           setCompare(!compare);
         }}>Compare reference brain</button>
+        <button disabled={!mriCase} aria-pressed={showInside} onClick={() => setShowInside((visible) => !visible)}>
+          Show inside
+        </button>
         <span>{supported ? 'Point at a table and tap to place.' : 'AR requires a compatible device and browser over HTTPS.'}</span>
       </div>
       <p role="status">{status}</p>
       {compare && (
-        <p>Blue with orange finding: UCSF-PDGM case. Green: average adult reference brain.
-          The models are shown side by side without anatomical registration.
-          {' '}<a href="https://www.templateflow.org/templates/MNI152NLin2009cAsym/">Reference source</a>
-          {' · '}<a href={`${import.meta.env.BASE_URL}reference/mni152/LICENSE.txt`}>Reference license</a>
-        </p>
+        <section aria-label="Comparison legend">
+          <ul className="comparison-legend">
+            <li><span className="swatch case-swatch" aria-hidden="true" /> MRI case</li>
+            <li><span className="swatch finding-swatch" aria-hidden="true" /> Annotated tumor</li>
+            <li><span className="swatch reference-swatch" aria-hidden="true" /> MNI152 reference</li>
+          </ul>
+          <p>The colored region comes from the MRI annotation. Use <strong>Show inside</strong> to see it through the brain surface or select the marker to verify it on the scan. The reference gives anatomical context without registration.</p>
+          <p><a href="https://www.templateflow.org/templates/MNI152NLin2009cAsym/">Reference source</a>
+            {' · '}<a href={`${import.meta.env.BASE_URL}reference/mni152/LICENSE.txt`}>Reference license</a>
+          </p>
+        </section>
       )}
       <div className="actions">
         <button disabled={!mriCase} onClick={() => setSelection((value) => value + 1)}>Inspect annotated finding</button>
