@@ -31,3 +31,5 @@ a { color: #a5e6dc; }
 }
 .ar-panel p { margin: 0; }
 .ar-panel button { pointer-events: auto; }
+.ar-section { display: flex; align-items: center; gap: .5rem; margin-top: .5rem; }
+.ar-section input { pointer-events: auto; flex: 1; min-width: 0; }

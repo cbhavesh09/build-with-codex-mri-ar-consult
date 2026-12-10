@@ -117,4 +117,11 @@
 - Model and reasoning effort. The Codex model and reasoning effort are unknown. The imaging model was MONAI BraTS SegResNet, checkpoint revision `370f7f9d062745fbac445e7fe6d6616d35df04ec`.
 - Evidence. [Reproduction and metrics](../README.md#local-mri-segmentation-experiment) and [experiment script](../scripts/segment_mri_experiment.py). Whole-tumor Dice was 0.911 on UCSF-PDGM-0004. The 63.5-second CPU run is a one-case feasibility check.
 - Viewer follow-up. Codex added a local-file overlay comparison that checks the prediction's spatial grid before display and toggles opacity in the existing slice viewer so the crosshair is preserved. The entrant confirmed the switch on a Redmi Note 9 Pro. The generated prediction remains local.
-- 3D and AR follow-up. Codex used the same NiiVue grid and scan-to-mesh transform to generate a surface and a marker from positive voxels in the local prediction. The two viewing modes share the selected surface. The actual local mask produced 18,636 triangles and a marker inside the prediction. [Surface generation](../src/prediction-surface.ts) · [Regression test](../tests/mri-case.test.ts). The model and reasoning effort are unknown. A Redmi retest of the shared 3D and AR selection is pending.
+- 3D and AR follow-up. Codex used the same NiiVue grid and scan-to-mesh transform to generate a surface and a marker from positive voxels in the local prediction. The actual local mask produced 18,636 triangles and a marker inside the prediction. The entrant verified on a Redmi Note 9 Pro that the AI prediction switches in both 3D and AR and that its marker opens the correct MRI slices. [Surface generation](../src/prediction-surface.ts) · [Regression test](../tests/mri-case.test.ts). The model and reasoning effort are unknown.
+
+### Tabletop cutaway
+
+- Task. Add a movable cross-section to the placed 3D case, including whichever finding surface is selected.
+- Capability and fit. Codex wired the model-local clipping plane into the shared Three.js renderer and reused the WebXR overlay for the slider. The render loop transforms the plane with the model, and AR exit restores the full browser model.
+- Model and reasoning effort. Unknown.
+- Evidence. [Viewer](../src/viewer.ts) and [AR walkthrough](../README.md#redmi-note-9-pro-smoke-test). Physical verification of the cutaway is pending.

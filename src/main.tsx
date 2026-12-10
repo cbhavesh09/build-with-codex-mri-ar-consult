@@ -15,6 +15,7 @@ function App() {
   const arOverlay = useRef<HTMLDivElement>(null);
   const swipe = useRef<{ id: number; x: number; y: number; dragging: boolean }>(null);
   const [arState, setARState] = useState<'inactive' | 'placing' | 'placed' | 'selected'>('inactive');
+  const [arSection, setARSection] = useState<number>();
   const viewer = useRef<ReturnType<typeof createViewer>>(null);
   const [supported, setSupported] = useState(false);
   const [status, setStatus] = useState('Loading the MRI case…');
@@ -69,7 +70,10 @@ function App() {
       viewer.current = createViewer(
         canvas.current!, setStatus, () => setSelection((value) => value + 1),
         anatomy, data.coordinates.toMesh(data.finding),
-        arOverlay.current!, setARState, reference, annotation,
+        arOverlay.current!, (state) => {
+          setARState(state);
+          if (state === 'inactive') setARSection(undefined);
+        }, reference, annotation,
       );
       setMriCase(data);
       setStatus('Drag to rotate. Scroll or pinch to zoom.');
@@ -123,6 +127,11 @@ function App() {
     } catch {
       setStatus('Could not close AR. Use the browser’s exit control.');
     }
+  }
+
+  function changeARSection(level?: number) {
+    viewer.current?.setARSection(level);
+    setARSection(level);
   }
 
   function startSwipe(event: PointerEvent<HTMLDivElement>) {
@@ -205,13 +214,27 @@ function App() {
               <div className="actions" role="group" aria-label="Adjust AR model">
                 <button onClick={() => viewer.current?.zoomAR(-1)}>Zoom out</button>
                 <button onClick={() => viewer.current?.zoomAR(1)}>Zoom in</button>
+                <button aria-pressed={arSection !== undefined}
+                  onClick={() => changeARSection(arSection === undefined ? 0.65 : undefined)}>
+                  Cutaway
+                </button>
               </div>
+            )}
+            {arState !== 'placing' && arSection !== undefined && (
+              <label className="ar-section">
+                Cut height{' '}
+                <input type="range" min="0.1" max="0.98" step="0.01" value={arSection}
+                  onChange={(event) => changeARSection(event.currentTarget.valueAsNumber)} />
+              </label>
             )}
             <div className="actions">
               {arState !== 'placing' && (
                 <>
                   <button onClick={() => void openSlicesFromAR()}>View MRI slices</button>
-                  <button onClick={() => viewer.current?.repositionAR()}>Reposition</button>
+                  <button onClick={() => {
+                    changeARSection(undefined);
+                    viewer.current?.repositionAR();
+                  }}>Reposition</button>
                 </>
               )}
               <button onClick={() => void viewer.current?.endAR().catch(() => setStatus('Use the browser’s exit control to close AR.'))}>Exit AR</button>

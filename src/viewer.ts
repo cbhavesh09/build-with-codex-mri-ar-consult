@@ -38,9 +38,23 @@ export function createViewer(
   contents.position.y = -pivot.position.y;
   contents.add(anatomy);
   contents.add(annotation);
+  const anatomyBounds = new THREE.Box3().setFromObject(anatomy);
+  const cutPlane = new THREE.Plane();
+  const localCutPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0));
+  const clippedMaterials = new Set<THREE.Material>();
+  for (const group of [anatomy, annotation]) {
+    group.traverse((object) => {
+      if (!(object instanceof THREE.Mesh)) return;
+      for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+        clippedMaterials.add(material);
+      }
+    });
+  }
   const predictionMaterial = new THREE.MeshStandardMaterial({
     color: '#3cc9e8', emissive: '#10576b', emissiveIntensity: 0.55, side: THREE.DoubleSide,
   });
+  clippedMaterials.add(predictionMaterial);
+  for (const material of clippedMaterials) material.clippingPlanes = [cutPlane];
   let predictionMesh: THREE.Mesh | undefined;
   let predictionMarker: Point3 | undefined;
   pivot.add(contents);
@@ -98,7 +112,7 @@ export function createViewer(
   canvas.addEventListener('pointerdown', startClick);
   canvas.addEventListener('pointerup', endClick);
   function preventOverlaySelect(event: Event) {
-    if (event.target instanceof Element && event.target.closest('button, .ar-gesture')) {
+    if (event.target instanceof Element && event.target.closest('button, input, label, .ar-gesture')) {
       event.preventDefault();
     }
   }
@@ -149,10 +163,20 @@ export function createViewer(
         reticle.matrixWorldNeedsUpdate = true;
       }
     }
+    if (renderer.localClippingEnabled) {
+      contents.updateWorldMatrix(true, false);
+      cutPlane.copy(localCutPlane).applyMatrix4(contents.matrixWorld);
+    }
     renderer.render(scene, camera);
   });
 
   return {
+    setARSection(level?: number) {
+      renderer.localClippingEnabled = placed && level !== undefined;
+      if (level !== undefined) {
+        localCutPlane.constant = THREE.MathUtils.lerp(anatomyBounds.min.y, anatomyBounds.max.y, level);
+      }
+    },
     setPrediction(surface: PredictionSurface) {
       if (predictionMesh) {
         contents.remove(predictionMesh);
@@ -236,6 +260,7 @@ export function createViewer(
         model.position.set(comparing ? -0.11 : 0, 0, 0);
         model.quaternion.identity();
         model.scale.setScalar(1);
+        renderer.localClippingEnabled = false;
         pivot.rotation.set(0, 0, 0);
         model.visible = true;
         reference.visible = comparing;

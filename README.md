@@ -66,6 +66,8 @@ The entrant verified placement lock and the marker-to-slices flow on a Redmi Not
 
 In AR, swipe left or right to turn the model and up or down to tilt it. **Zoom out** and **Zoom in** adjust its scale. Tap the yellow marker or open **View MRI slices** to inspect the linked scan.
 
+Select **Cutaway** and move **Cut height** to clip the tabletop model and its active finding surface. The cut follows the model as you rotate and scale it. Use **View MRI slices** for the original image planes and overlay.
+
 ## Compare anatomy
 
 Choose **Compare reference brain** in the browser to show the annotated case alongside the MNI152 average adult brain. The two surfaces use the same physical scale and camera controls. This is a visual comparison without anatomical registration.
