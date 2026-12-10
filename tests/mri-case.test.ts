@@ -128,6 +128,9 @@ test('Gemini sends fixed demo text and reads the explanation response', async ()
   });
   assert.equal(result, 'A sample explanation.');
   await assert.rejects(generateDemoExplanation('test-key', async () => new Response(null, { status: 429 })), /quota/);
+  await assert.rejects(generateDemoExplanation('test-key', async () => Response.json({
+    error: { details: [{ reason: 'unexpected-provider-text' }, { reason: 'FREE_TIER_VERIFICATION_REQUIRED' }] },
+  }, { status: 403 })), { status: 403, reason: 'FREE_TIER_VERIFICATION_REQUIRED' });
 });
 
 test('imported case verifies all four files before returning a linked marker', async () => {

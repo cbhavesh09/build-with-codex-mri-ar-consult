@@ -2,10 +2,12 @@ export const demoAiModel = 'gemini-3.5-flash-lite';
 
 export class GeminiRequestError extends Error {
   readonly status: number;
+  readonly reason?: string;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, reason?: string) {
     super(message);
     this.status = status;
+    this.reason = reason;
   }
 }
 
@@ -23,7 +25,18 @@ export async function generateDemoExplanation(key: string, request: typeof fetch
       signal: AbortSignal.timeout(20000),
     },
   );
-  if (response.status === 401 || response.status === 403) throw new GeminiRequestError(response.status, 'Gemini did not accept this key or project.');
+  if (response.status === 401 || response.status === 403) {
+    const payload = await response.json().catch(() => null);
+    const knownReasons = new Set([
+      'FREE_TIER_VERIFICATION_REQUIRED', 'FREE_TIER_UNAVAILABLE', 'API_KEY_INVALID',
+      'API_KEY_HTTP_REFERRER_BLOCKED', 'API_KEY_IP_ADDRESS_BLOCKED', 'API_KEY_SERVICE_BLOCKED',
+      'API_KEY_REPORTED_LEAKED', 'API_KEY_BLOCKED', 'SERVICE_DISABLED', 'CONSUMER_INVALID',
+      'ACCESS_TOKEN_TYPE_UNSUPPORTED', 'BILLING_DISABLED',
+    ]);
+    const details: { reason?: string }[] = Array.isArray(payload?.error?.details) ? payload.error.details : [];
+    const reason = details.find((detail) => detail?.reason && knownReasons.has(detail.reason))?.reason;
+    throw new GeminiRequestError(response.status, 'Gemini did not accept this key or project.', reason);
+  }
   if (response.status === 429) throw new GeminiRequestError(response.status, 'Gemini quota is exhausted. The built-in explanation is still available.');
   if (!response.ok) throw new GeminiRequestError(response.status, `Gemini is unavailable (HTTP ${response.status}).`);
   const payload = await response.json() as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] };

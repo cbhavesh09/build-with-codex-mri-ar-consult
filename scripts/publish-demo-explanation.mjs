@@ -13,7 +13,9 @@ if (key) {
       console.warn('Gemini output did not pass the publication check. Publishing the built-in explanation.');
     }
   } catch (error) {
-    const reason = error instanceof GeminiRequestError ? `HTTP ${error.status}` : 'request or response error';
+    const reason = error instanceof GeminiRequestError
+      ? `HTTP ${error.status}${error.reason ? ` / ${error.reason}` : ''}`
+      : 'request or response error';
     console.warn(`Gemini generation was unavailable (${reason}). Publishing the built-in explanation.`);
   }
 }
