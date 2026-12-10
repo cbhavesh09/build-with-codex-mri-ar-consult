@@ -1,11 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Niivue } from '@niivue/niivue';
+import type { Niivue, NVImage } from '@niivue/niivue';
 import { caseBase } from './mri-case';
 import type { Point3 } from './coordinates';
 
 function centerFinding(viewer: Niivue, finding: Point3) {
   viewer.scene.crosshairPos = viewer.mm2frac([...finding]);
   viewer.drawScene();
+}
+
+function sharesGrid(scan: NVImage, mask: NVImage) {
+  const scanDimensions = scan.dimsRAS?.slice(1, 4);
+  const maskDimensions = mask.dimsRAS?.slice(1, 4);
+  const scanTransform = scan.matRAS;
+  const maskTransform = mask.matRAS;
+  return !!(scanDimensions?.length === 3 && maskDimensions?.length === 3 &&
+    scanTransform && maskTransform &&
+    scanDimensions.every((size, axis) => size === maskDimensions[axis]) &&
+    Array.from(scanTransform).every((value, index) => Math.abs(value - maskTransform[index]) < 0.001));
 }
 
 export function Slices({
@@ -17,8 +28,14 @@ export function Slices({
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const readyViewer = useRef<Niivue>(null);
+  const prediction = useRef<NVImage>(null);
   const modality = ctSource ? 'CT' : 'MRI';
   const [status, setStatus] = useState(`Loading ${modality} slices…`);
+  const [ready, setReady] = useState(false);
+  const [predictionName, setPredictionName] = useState('');
+  const [overlay, setOverlay] = useState<'annotation' | 'prediction'>('annotation');
+  const [loadingPrediction, setLoadingPrediction] = useState(false);
+  const [predictionError, setPredictionError] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -43,6 +60,7 @@ export function Slices({
         readyViewer.current = viewer;
         if (finding) centerFinding(viewer, finding);
         setStatus('');
+        setReady(true);
       } catch {
         if (!cancelled) setStatus(`Could not render the ${modality} slices on this device.`);
       } finally {
@@ -62,10 +80,73 @@ export function Slices({
     if (readyViewer.current && finding) centerFinding(readyViewer.current, finding);
   }, [finding, selection]);
 
+  function switchOverlay(source: 'annotation' | 'prediction') {
+    const viewer = readyViewer.current;
+    const mask = prediction.current;
+    if (!viewer || !mask) return;
+    viewer.setOpacity(1, source === 'annotation' ? 0.5 : 0);
+    viewer.setOpacity(viewer.volumes.indexOf(mask), source === 'prediction' ? 0.5 : 0);
+    viewer.drawScene();
+    setOverlay(source);
+  }
+
+  async function openPrediction(file: File) {
+    const viewer = readyViewer.current;
+    if (!viewer) return;
+    setPredictionError('');
+    setLoadingPrediction(true);
+    try {
+      if (!/\.nii(\.gz)?$/i.test(file.name)) throw new Error('Choose the prediction NIfTI file.');
+      const { NVImage } = await import('@niivue/niivue');
+      const mask = await NVImage.loadFromFile({
+        file, colormap: 'winter', opacity: 0, cal_min: 0, cal_max: 1,
+      });
+      if (readyViewer.current !== viewer) return;
+      if ((mask.nFrame4D ?? 1) > 1 || !sharesGrid(viewer.volumes[0], mask)) {
+        throw new Error('The prediction must match the demo MRI grid and orientation.');
+      }
+      const crosshair = [...viewer.scene.crosshairPos] as typeof viewer.scene.crosshairPos;
+      viewer.addVolume(mask);
+      if (prediction.current) viewer.removeVolume(prediction.current);
+      prediction.current = mask;
+      viewer.scene.crosshairPos = crosshair;
+      setPredictionName(file.name);
+      switchOverlay('prediction');
+    } catch (error) {
+      if (readyViewer.current === viewer) {
+        setPredictionError(error instanceof Error ? error.message : 'Could not open the prediction.');
+      }
+    } finally {
+      if (readyViewer.current === viewer) setLoadingPrediction(false);
+    }
+  }
+
   return (
     <section aria-label={`${modality} cross-sections`}>
       <h2>{modality} cross-sections</h2>
       {status && <p role="status">{status}</p>}
+      {!ctSource && ready && (
+        <fieldset className="overlay-controls">
+          <legend>MRI overlay</legend>
+          <label>
+            Open local AI prediction{' '}
+            <input type="file" accept=".nii,.gz" disabled={loadingPrediction} onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              if (file) void openPrediction(file);
+              event.currentTarget.value = '';
+            }} />
+          </label>
+          {predictionName && (
+            <div className="actions" role="group" aria-label="Choose MRI overlay">
+              <button aria-pressed={overlay === 'annotation'} onClick={() => switchOverlay('annotation')}>Original annotation</button>
+              <button aria-pressed={overlay === 'prediction'} onClick={() => switchOverlay('prediction')}>AI prediction</button>
+            </div>
+          )}
+          <p role="status">{loadingPrediction ? 'Loading local prediction…' : `Showing ${overlay === 'annotation' ? 'the original annotation' : `the experimental AI prediction (${predictionName})`}.`}</p>
+          {predictionError && <p role="alert">{predictionError}</p>}
+          <p>The 3D model and yellow marker show the original annotation.</p>
+        </fieldset>
+      )}
       <canvas className="slice-canvas" ref={canvas} aria-label={`Axial, coronal, and sagittal ${modality} slices`} />
     </section>
   );

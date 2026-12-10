@@ -45,6 +45,8 @@ python scripts/segment_mri_experiment.py case-input/brats-model.pt case-input/UC
 
 The CPU run produced `prediction.nii.gz` and `metrics.json`. On this single case, whole-tumor Dice was **0.911** against the supplied reference, with 35,592 predicted voxels, 41,919 reference voxels, and 35,297 overlapping voxels. Inference took 63.5 seconds with a 128 × 128 × 96 sliding window. The result is a feasibility check on one known annotated case. The public MRI viewer uses the supplied annotation.
 
+To compare on a phone, copy `case-input/mri-experiment/prediction.nii.gz` to the phone's Downloads folder. Open the live demo, choose **Inspect annotated finding**, then choose **Open local AI prediction** and select the file. Switch between **Original annotation** and **AI prediction** in the slice panel. The file is opened locally, and the crosshair stays in place. The 3D model and marker show the original annotation.
+
 ## Run locally
 
 With Node.js and pnpm installed, run:

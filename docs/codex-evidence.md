@@ -116,3 +116,4 @@
 - Capability and fit. Codex inspected the official MONAI bundle, implemented its channel order and nonzero per-sequence normalization, ran a CPU sliding-window experiment, and compared the thresholded prediction with the supplied mask.
 - Model and reasoning effort. The Codex model and reasoning effort are unknown. The imaging model was MONAI BraTS SegResNet, checkpoint revision `370f7f9d062745fbac445e7fe6d6616d35df04ec`.
 - Evidence. [Reproduction and metrics](../README.md#local-mri-segmentation-experiment) and [experiment script](../scripts/segment_mri_experiment.py). Whole-tumor Dice was 0.911 on UCSF-PDGM-0004. The 63.5-second CPU run is a one-case feasibility check.
+- Viewer follow-up. Codex added a local-file overlay comparison that checks the prediction's spatial grid before display and toggles opacity in the existing slice viewer so the crosshair is preserved. The generated prediction remains local. A Redmi overlay test is pending.
