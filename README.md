@@ -27,7 +27,15 @@ Under **CT viewer**, choose **Open local CT (.nii.gz)** and select the converted
 
 ## Open an MRI locally
 
-Under **Local MRI viewer**, choose a 3D NIfTI volume in `.nii` or `.nii.gz` format and select **Open local MRI**. An optional NIfTI annotation must match the scan dimensions and orientation. A mismatch leaves the scan open without the annotation. The local viewer shows axial, coronal, and sagittal slices. It does not generate a 3D surface or run segmentation.
+Under **Local MRI viewer**, choose a 3D NIfTI volume in `.nii` or `.nii.gz` format and select **Open local MRI**. An optional NIfTI annotation must match the scan dimensions and orientation. A mismatch leaves the scan open without the annotation.
+
+To include 3D, run the case exporter on a skull-stripped MRI and matching annotation using the preparation dependencies below. Keep any personal files and generated surfaces in `case-input/`.
+
+```sh
+python scripts/prepare_case.py case-input/skull-stripped.nii.gz case-input/annotation.nii.gz case-input/local-mri-export
+```
+
+In **Local MRI viewer**, select the exported scan and mask. Expand **Add 3D surfaces from the same export**, then choose `brain.glb` and optionally `tumor.glb`. The viewer preserves the meshes' shared coordinates and displays them next to the slice workflow. The browser displays these prepared surfaces. Local-case AR and automatic segmentation are separate from this workflow.
 
 ## Real head CT reconstruction
 

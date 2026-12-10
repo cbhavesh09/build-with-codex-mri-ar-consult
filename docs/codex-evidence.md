@@ -150,3 +150,4 @@
 - Capability and fit. Codex reused NiiVue and the existing grid check. The viewer opens a local file URL, rejects mismatched annotation geometry, and separates local files from the prepared demonstration case.
 - Model and reasoning effort. Unknown.
 - Evidence. [Local controls](../src/local-mri.tsx), [slice loader](../src/slices.tsx), and [setup instructions](../README.md#open-an-mri-locally). Browser and phone runtime verification are pending.
+- Local 3D follow-up. Codex generalized the existing CT surface renderer, kept local GLB resources self-contained, and connected the MRI export script to optional brain and finding surfaces. The two meshes retain their exported spatial relationship. Model and reasoning effort are unknown. [Local MRI 3D walkthrough](../README.md#open-an-mri-locally).

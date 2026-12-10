@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createViewer } from './viewer';
 import { caseBase, loadCase, type MriCase } from './mri-case';
 import { Slices } from './slices';
-import { CtSurface } from './ct-surface';
+import { LocalSurface } from './local-surface';
 import { LocalMri } from './local-mri';
 import { loadRegions } from './regions';
 import { playNarration, stopSpeech } from './speech';
@@ -414,7 +414,7 @@ function App() {
         {ctSurface && (
           <>
             <p>This CT crop shows the upper skull. The 3D surface follows bone density.</p>
-            <CtSurface key={`${ctSurface.name}-${ctSurface.lastModified}`} file={ctSurface} />
+            <LocalSurface key={`${ctSurface.name}-${ctSurface.lastModified}`} file={ctSurface} title="3D skull surface" />
           </>
         )}
         {ctSource && <Slices key={ctRevision} ctSource={ctSource} />}
