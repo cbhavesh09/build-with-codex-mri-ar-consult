@@ -6,6 +6,7 @@ import { createViewer } from './viewer';
 import { caseBase, loadCase, type MriCase } from './mri-case';
 import { Slices } from './slices';
 import { CtSurface } from './ct-surface';
+import { loadRegions } from './regions';
 import { Consultation } from './consultation';
 import { readBookmark, saveBookmark } from './bookmark';
 import './style.css';
@@ -16,6 +17,7 @@ function App() {
   const swipe = useRef<{ id: number; x: number; y: number; dragging: boolean }>(null);
   const [arState, setARState] = useState<'inactive' | 'placing' | 'placed' | 'selected'>('inactive');
   const [arSection, setARSection] = useState<number>();
+  const [region, setRegion] = useState('');
   const viewer = useRef<ReturnType<typeof createViewer>>(null);
   const [supported, setSupported] = useState(false);
   const [status, setStatus] = useState('Loading the MRI case…');
@@ -36,6 +38,8 @@ function App() {
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
+    let lookupRegion: Awaited<ReturnType<typeof loadRegions>> | undefined;
+    let regionLoadFailed = false;
     const anatomy = new Group();
     const annotation = new Group();
     const reference = new Group();
@@ -68,15 +72,26 @@ function App() {
     ]).then(([data]) => {
       if (signal.aborted) return;
       viewer.current = createViewer(
-        canvas.current!, setStatus, () => setSelection((value) => value + 1),
+        canvas.current!, setStatus, () => {
+          setRegion('');
+          setSelection((value) => value + 1);
+        },
         anatomy, data.coordinates.toMesh(data.finding),
         arOverlay.current!, (state) => {
           setARState(state);
           if (state === 'inactive') setARSection(undefined);
-        }, reference, annotation,
+        }, reference, annotation, (point) => {
+          if (!lookupRegion) {
+            setRegion(regionLoadFailed ? 'Atlas labels are unavailable on this device.' : 'Atlas labels are loading. Tap again shortly.');
+            return;
+          }
+          setRegion(lookupRegion(point) ?? 'No nearby atlas label for this point.');
+        },
       );
       setMriCase(data);
       setStatus('Drag to rotate. Scroll or pinch to zoom.');
+      void loadRegions(caseBase, signal).then((lookup) => { lookupRegion = lookup; })
+        .catch(() => { regionLoadFailed = true; });
       void addMesh(`${import.meta.env.BASE_URL}reference/mni152/brain.glb`, reference, referenceMaterial, 0)
         .then(() => { if (!signal.aborted) setReferenceAvailable(true); })
         .catch(() => {});
@@ -207,9 +222,10 @@ function App() {
             <p>{predictionVisible ? 'AI prediction' : 'Original annotation'}</p>
             <p role="status">{{
               placing: 'Aim at a table and tap when the ring appears.',
-              placed: 'Swipe left, right, up, or down to rotate. Tap the yellow marker to select the finding.',
+              placed: 'Swipe to rotate. Tap the brain for its region or the yellow marker for the finding.',
               selected: 'Annotated finding selected. Swipe to rotate.',
             }[arState]}</p>
+            {region && <p aria-live="polite">Approximate atlas region: {region}</p>}
             {arState !== 'placing' && (
               <div className="actions" role="group" aria-label="Adjust AR model">
                 <button onClick={() => viewer.current?.zoomAR(-1)}>Zoom out</button>
@@ -254,6 +270,7 @@ function App() {
         <span>{supported ? 'Point at a table and tap to place.' : 'AR requires a compatible device and browser over HTTPS.'}</span>
       </div>
       <p role="status">{status}</p>
+      <p aria-live="polite">{region ? `Approximate atlas region: ${region}` : 'Tap the brain surface to identify an approximate atlas region.'}</p>
       {predictionVisible && <p>Showing the experimental AI prediction in 3D and AR.</p>}
       {compare && (
         <section aria-label="Comparison legend">

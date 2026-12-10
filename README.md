@@ -68,6 +68,12 @@ In AR, swipe left or right to turn the model and up or down to tilt it. **Zoom o
 
 Select **Cutaway** and move **Cut height** to clip the tabletop model and its active finding surface. The cut follows the model as you rotate and scale it. Use **View MRI slices** for the original image planes and overlay.
 
+## Identify a brain region
+
+Tap the MRI brain surface in the browser or after placing it in AR. The viewer shows the nearest named CerebrA region within 6 mm in atlas space. Tapping the yellow finding marker still opens the linked MRI. The region name is an approximate atlas lookup based on a whole-brain affine fit. Points without a nearby atlas label stay unnamed.
+
+The labels come from Manera, Dadar, Fonov, and Collins, [CerebrA](https://doi.org/10.12751/g-node.be5e62), CC0 1.0, distributed via [TemplateFlow MNI152NLin2009cSym](https://www.templateflow.org/templates/MNI152NLin2009cSym/). The matching MNI mask is used for fitting and its [copyright notice](public/reference/mni152/LICENSE.txt) accompanies the project. The public atlas label grid is subsampled to 2 mm. See [prepare_regions.py](scripts/prepare_regions.py) for the affine fit and export.
+
 ## Compare anatomy
 
 Choose **Compare reference brain** in the browser to show the annotated case alongside the MNI152 average adult brain. The two surfaces use the same physical scale and camera controls. This is a visual comparison without anatomical registration.

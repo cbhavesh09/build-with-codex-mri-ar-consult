@@ -124,4 +124,11 @@
 - Task. Add a movable cross-section to the placed 3D case, including whichever finding surface is selected.
 - Capability and fit. Codex wired the model-local clipping plane into the shared Three.js renderer and reused the WebXR overlay for the slider. The render loop transforms the plane with the model, and AR exit restores the full browser model.
 - Model and reasoning effort. Unknown.
-- Evidence. [Viewer](../src/viewer.ts) and [AR walkthrough](../README.md#redmi-note-9-pro-smoke-test). Physical verification of the cutaway is pending.
+- Evidence. [Viewer](../src/viewer.ts) and [AR walkthrough](../README.md#redmi-note-9-pro-smoke-test). The entrant confirmed the AR cutaway worked on the Redmi Note 9 Pro.
+
+### Surface anatomy labels
+
+- Task. Show an anatomical name after the user taps either the browser or tabletop model.
+- Capability and fit. Codex verified the atlas release terms, fit the MRI outline to the matching MNI template, and used the existing ray picker to map the hit to the closest nearby atlas label. Marker taps retain priority.
+- Model and reasoning effort. Unknown.
+- Evidence. [Atlas attribution and interaction](../README.md#identify-a-brain-region) and [registration and export](../scripts/prepare_regions.py). Whole-brain outline Dice was 0.955. The automated check verifies left and right atlas labels and a distant unlabeled point. Outline overlap does not verify individual anatomical boundaries. The phone interaction still needs a physical retest.

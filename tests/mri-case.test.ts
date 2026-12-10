@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
+import { Matrix4, Vector3 } from 'three';
 import { createCoordinateMap, type Affine, type Point3 } from '../src/coordinates.ts';
 import { buildPredictionSurface } from '../src/prediction-surface.ts';
+import { createRegionLookup } from '../src/regions.ts';
 
 const bundle = new URL('../public/cases/ucsf-0004/', import.meta.url);
 const reference = new URL('../public/reference/mni152/', import.meta.url);
@@ -78,4 +80,22 @@ test('prediction surface places a marker on a positive voxel and omits internal 
   result.geometry.dispose();
   assert.throws(() => buildPredictionSurface([0], [1, 1, 1], (point) => point, (point) => point, [0, 0, 0]),
     /no labeled voxels/);
+});
+
+test('atlas lookup preserves atlas coordinates and leaves distant points unnamed', () => {
+  const metadata = JSON.parse(readFileSync(new URL('regions.json', bundle), 'utf8'));
+  const labels = gunzipSync(readFileSync(new URL('regions.bin.gz', bundle)));
+  const lookup = createRegionLookup(metadata, labels);
+  const [width, height] = metadata.dimensions;
+  const meshFromAtlas = new Matrix4().set(...(metadata.meshToAtlas as Affine)).invert();
+  for (const name of ['Left Superior Frontal', 'Right Superior Frontal']) {
+    const id = Number(Object.keys(metadata.names).find((key) =>
+      metadata.names[key].toLowerCase() === name.toLowerCase()));
+    const index = labels.indexOf(id);
+    assert.ok(index >= 0, name);
+    const point = new Vector3(index % width, Math.floor(index / width) % height,
+      Math.floor(index / (width * height))).applyMatrix4(meshFromAtlas);
+    assert.equal(lookup(point), metadata.names[id]);
+  }
+  assert.equal(lookup(new Vector3(10, 10, 10)), undefined);
 });

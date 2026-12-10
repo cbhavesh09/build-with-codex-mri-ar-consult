@@ -13,6 +13,7 @@ export function createViewer(
   setARState: (state: 'inactive' | 'placing' | 'placed' | 'selected') => void,
   reference: THREE.Group,
   annotation: THREE.Group,
+  inspectRegion: (point: THREE.Vector3) => void,
 ) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
@@ -96,6 +97,12 @@ export function createViewer(
     markerTarget.radius = 0.012 * model.scale.x;
     return ray.ray.intersectsSphere(markerTarget);
   }
+  function pickRegion() {
+    anatomy.updateWorldMatrix(true, true);
+    const hit = ray.intersectObject(anatomy, true).find(({ point }) =>
+      !renderer.localClippingEnabled || cutPlane.distanceToPoint(point) >= 0);
+    if (hit) inspectRegion(contents.worldToLocal(hit.point));
+  }
   function startClick(event: PointerEvent) {
     press.set(event.clientX, event.clientY);
   }
@@ -108,6 +115,7 @@ export function createViewer(
     );
     ray.setFromCamera(pointer, camera);
     if (pickMarker()) selectFinding();
+    else pickRegion();
   }
   canvas.addEventListener('pointerdown', startClick);
   canvas.addEventListener('pointerup', endClick);
@@ -210,6 +218,7 @@ export function createViewer(
       if (!view?.isPerspectiveCamera) return;
       ray.setFromCamera(pointer.set(x, y), view);
       if (pickMarker()) inspectInAR();
+      else pickRegion();
     },
     zoomAR(direction: -1 | 1) {
       if (placed) {
@@ -281,6 +290,7 @@ export function createViewer(
             rotation.set(orientation.x, orientation.y, orientation.z, orientation.w),
           );
           if (pickMarker()) inspectInAR();
+          else pickRegion();
         }
       });
       let stage = 'starting tabletop tracking';
