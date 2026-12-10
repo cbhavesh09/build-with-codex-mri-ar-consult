@@ -3,3 +3,4 @@ dist/
 .pnpm-store/
 .case-python/
 case-input/
+__pycache__/

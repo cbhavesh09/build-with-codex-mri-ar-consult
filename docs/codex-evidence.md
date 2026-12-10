@@ -76,4 +76,11 @@
 
 - The entrant reported that the 3D view needed a tap to reappear after opening the MRI slices from AR, and that AR lacked rotation and zoom.
 - Codex read the installed Three.js teardown code and restored the browser camera and redrew after the renderer's session-end event. The camera overlay now has rotation and zoom controls for the placed model. The original marker stays attached as the model changes.
-- Model and reasoning effort are unknown. Physical verification of the updated controls and browser return is pending.
+- Model and reasoning effort are unknown. The entrant confirmed on the Redmi Note 9 Pro that the 3D model appears immediately after opening the MRI slices and that rotation and zoom work in AR. [Deployment tested](https://github.com/cbhavesh09/build-with-codex-mri-ar-consult/actions/runs/48519009657).
+
+### Reference brain comparison
+
+- Task. Add a side-by-side anatomy reference to the browser viewer.
+- Capability and fit. Codex checked the template's redistribution terms, used shell and Python tooling to derive a shareable surface, and wired it into the existing Three.js scene so both brains share the browser camera. The reference stays outside tabletop AR.
+- Model and reasoning effort. Unknown.
+- Evidence. [Comparison and provenance](../README.md#compare-anatomy), [reference export script](../scripts/prepare_reference.py), and [MNI license](../public/reference/mni152/LICENSE.txt).

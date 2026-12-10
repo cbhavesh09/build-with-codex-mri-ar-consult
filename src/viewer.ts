@@ -10,6 +10,7 @@ export function createViewer(
   markerPosition: Point3,
   overlay: HTMLElement,
   setARState: (state: 'inactive' | 'placing' | 'placed' | 'selected') => void,
+  reference: THREE.Group,
 ) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
@@ -37,6 +38,10 @@ export function createViewer(
   marker.renderOrder = 3;
   model.add(marker);
   scene.add(model, new THREE.HemisphereLight(0xffffff, 0x506078, 2.5));
+  scene.add(reference);
+  reference.position.x = 0.11;
+  reference.visible = false;
+  let comparing = false;
 
   const reticle = new THREE.Mesh(
     new THREE.RingGeometry(0.045, 0.05, 32).rotateX(-Math.PI / 2),
@@ -102,6 +107,7 @@ export function createViewer(
     if (renderer.xr.isPresenting) return;
     const { clientWidth, clientHeight } = canvas;
     camera.aspect = clientWidth / Math.max(clientHeight, 1);
+    camera.zoom = comparing ? Math.min(0.72, camera.aspect * 0.72) : 1;
     camera.updateProjectionMatrix();
     renderer.setSize(clientWidth, clientHeight, false);
   }
@@ -130,6 +136,12 @@ export function createViewer(
   });
 
   return {
+    compareReference(enabled: boolean) {
+      comparing = enabled;
+      reference.visible = enabled;
+      model.position.x = enabled ? -0.11 : 0;
+      resize();
+    },
     rotateAR(direction: -1 | 1) {
       if (placed) model.rotateY(direction * Math.PI / 8);
     },
@@ -179,10 +191,11 @@ export function createViewer(
         setARState('inactive');
         scene.background = background;
         controls.enabled = true;
-        model.position.set(0, 0, 0);
+        model.position.set(comparing ? -0.11 : 0, 0, 0);
         model.quaternion.identity();
         model.scale.setScalar(1);
         model.visible = true;
+        reference.visible = comparing;
         reticle.visible = false;
         setStatus('Drag to rotate. Scroll or pinch to zoom.');
       }, { once: true });
@@ -209,6 +222,7 @@ export function createViewer(
         if (!source) throw new Error('Hit testing unavailable');
         scene.background = null;
         model.visible = false;
+        reference.visible = false;
         controls.enabled = false;
         stage = 'starting the 3D renderer';
         await renderer.xr.setSession(active);

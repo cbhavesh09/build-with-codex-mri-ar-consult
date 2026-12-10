@@ -21,6 +21,18 @@ The entrant verified placement lock and the marker-to-slices flow on a Redmi Not
 
 In AR, use **Rotate left**, **Rotate right**, **Zoom out**, and **Zoom in** to adjust the placed model. Open **View MRI slices** to return to the scan and verify the browser 3D model appears immediately at its previous camera angle.
 
+## Compare anatomy
+
+Choose **Compare reference brain** in the browser to show the annotated case alongside the MNI152 average adult brain. The two surfaces use the same physical scale and camera controls. This is a visual comparison without anatomical registration.
+
+The reference surface is derived from the 2 mm brain mask of the ICBM 152 Nonlinear Asymmetrical template (Fonov et al., 2009c), distributed by [TemplateFlow](https://www.templateflow.org/templates/MNI152NLin2009cAsym/). The [MNI license and copyright notice](public/reference/mni152/LICENSE.txt) accompany the exported mesh. See the TemplateFlow page for the template publications and citations.
+
+To regenerate the mesh, download the [source mask](https://templateflow.s3.amazonaws.com/tpl-MNI152NLin2009cAsym/tpl-MNI152NLin2009cAsym_res-02_desc-brain_mask.nii.gz) to `case-input/mni152-brain-mask.nii.gz`. Its SHA-256 is `7a71e9ce99d2af7b68bb5c163908c8e25f4c7a198806fb0893a5c1759b480ecd`. With the preparation dependencies installed, run:
+
+```sh
+python scripts/prepare_reference.py case-input/mni152-brain-mask.nii.gz public/reference/mni152/brain.glb
+```
+
 ## Sample provenance and preparation
 
 UCSF Preoperative Diffuse Glioma MRI (UCSF-PDGM), case UCSF-PDGM-0004, from the University of California, San Francisco, via The Cancer Imaging Archive, [DOI 10.7937/tcia.bdgf-8v37](https://doi.org/10.7937/tcia.bdgf-8v37). The images and annotations are distributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

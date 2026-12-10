@@ -21,17 +21,21 @@ function App() {
   const [selection, setSelection] = useState(0);
   const [consultation, setConsultation] = useState(false);
   const [bookmarkStatus, setBookmarkStatus] = useState('');
+  const [referenceAvailable, setReferenceAvailable] = useState(false);
+  const [compare, setCompare] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
     const anatomy = new Group();
+    const reference = new Group();
     const brainMaterial = new MeshStandardMaterial({
       color: '#99becb', transparent: true, opacity: 0.28, depthWrite: false,
     });
     const tumorMaterial = new MeshStandardMaterial({ color: '#ff793b', roughness: 0.75 });
-    async function addMesh(file: string, material: MeshStandardMaterial, renderOrder: number) {
-      const response = await fetch(`${caseBase}${file}`, { signal });
+    const referenceMaterial = new MeshStandardMaterial({ color: '#a5e6dc', roughness: 0.8 });
+    async function addMesh(url: string, target: Group, material: MeshStandardMaterial, renderOrder: number) {
+      const response = await fetch(url, { signal });
       if (!response.ok) throw new Error('Could not download the MRI mesh.');
       const gltf = await new GLTFLoader().parseAsync(await response.arrayBuffer(), caseBase);
       gltf.scene.traverse((object) => {
@@ -42,21 +46,24 @@ function App() {
         object.material = material;
         object.renderOrder = renderOrder;
       });
-      if (!signal.aborted) anatomy.add(gltf.scene);
+      if (!signal.aborted) target.add(gltf.scene);
     }
     void Promise.all([
       loadCase(signal),
-      addMesh('brain.glb', brainMaterial, 1),
-      addMesh('tumor.glb', tumorMaterial, 0),
+      addMesh(`${caseBase}brain.glb`, anatomy, brainMaterial, 1),
+      addMesh(`${caseBase}tumor.glb`, anatomy, tumorMaterial, 0),
     ]).then(([data]) => {
       if (signal.aborted) return;
       viewer.current = createViewer(
         canvas.current!, setStatus, () => setSelection((value) => value + 1),
         anatomy, data.coordinates.toMesh(data.finding),
-        arOverlay.current!, setARState,
+        arOverlay.current!, setARState, reference,
       );
       setMriCase(data);
       setStatus('Drag to rotate. Scroll or pinch to zoom.');
+      void addMesh(`${import.meta.env.BASE_URL}reference/mni152/brain.glb`, reference, referenceMaterial, 0)
+        .then(() => { if (!signal.aborted) setReferenceAvailable(true); })
+        .catch(() => {});
     }).catch(() => {
       if (!signal.aborted) setStatus('Could not load the MRI case or start the 3D viewer.');
     });
@@ -68,8 +75,10 @@ function App() {
       viewer.current?.dispose();
       viewer.current = null;
       anatomy.traverse((object) => { if (object instanceof Mesh) object.geometry.dispose(); });
+      reference.traverse((object) => { if (object instanceof Mesh) object.geometry.dispose(); });
       brainMaterial.dispose();
       tumorMaterial.dispose();
+      referenceMaterial.dispose();
     };
   }, []);
 
@@ -156,9 +165,20 @@ function App() {
       </div>
       <div className="actions">
         <button disabled={!mriCase || !supported || starting} onClick={() => void startAR()}>View in AR</button>
+        <button disabled={!referenceAvailable} aria-pressed={compare} onClick={() => {
+          viewer.current?.compareReference(!compare);
+          setCompare(!compare);
+        }}>Compare reference brain</button>
         <span>{supported ? 'Point at a table and tap to place.' : 'AR requires a compatible device and browser over HTTPS.'}</span>
       </div>
       <p role="status">{status}</p>
+      {compare && (
+        <p>Blue with orange finding: UCSF-PDGM case. Green: average adult reference brain.
+          The models are shown side by side without anatomical registration.
+          {' '}<a href="https://www.templateflow.org/templates/MNI152NLin2009cAsym/">Reference source</a>
+          {' · '}<a href={`${import.meta.env.BASE_URL}reference/mni152/LICENSE.txt`}>Reference license</a>
+        </p>
+      )}
       <div className="actions">
         <button disabled={!mriCase} onClick={() => setSelection((value) => value + 1)}>Inspect annotated finding</button>
         <button disabled={!mriCase} onClick={restoreView}>Restore saved view</button>
