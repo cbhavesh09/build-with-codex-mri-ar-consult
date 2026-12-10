@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createViewer } from './viewer';
 import { caseBase, loadCase, type MriCase } from './mri-case';
 import { Slices } from './slices';
+import { CtSurface } from './ct-surface';
 import { Consultation } from './consultation';
 import { readBookmark, saveBookmark } from './bookmark';
 import './style.css';
@@ -26,6 +27,7 @@ function App() {
   const [compare, setCompare] = useState(false);
   const [showInside, setShowInside] = useState(true);
   const [ctSource, setCtSource] = useState<string | File>();
+  const [ctSurface, setCtSurface] = useState<File>();
   const [ctRevision, setCtRevision] = useState(0);
   const caseSurface = useRef<MeshStandardMaterial>(null);
 
@@ -267,8 +269,22 @@ function App() {
               event.currentTarget.value = '';
             }} />
           </label>
+          <label>
+            Open local CT surface (.glb){' '}
+            <input type="file" accept=".glb" onChange={(event) => {
+              setCtSurface(event.currentTarget.files?.[0]);
+              event.currentTarget.value = '';
+            }} />
+          </label>
+          {ctSurface && <button onClick={() => setCtSurface(undefined)}>Close CT surface</button>}
           {ctSource && <button onClick={() => setCtSource(undefined)}>Close CT</button>}
         </div>
+        {ctSurface && (
+          <>
+            <p>This CT crop shows the upper skull. The 3D surface follows bone density.</p>
+            <CtSurface key={`${ctSurface.name}-${ctSurface.lastModified}`} file={ctSurface} />
+          </>
+        )}
         {ctSource && <Slices key={ctRevision} ctSource={ctSource} />}
       </section>
     </main>

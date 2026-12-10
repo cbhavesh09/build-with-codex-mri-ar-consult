@@ -21,7 +21,17 @@ python scripts/import_ct.py path/to/dicom-slices local-ct.nii.gz
 python -m unittest discover -s tests -p 'test_import_ct.py'
 ```
 
-Under **CT viewer**, choose **Open local CT (.nii.gz)** and select the converted volume. The browser uses a local file URL. It also includes a synthetic CT phantom generated from the DICOM test fixture. The CT viewer currently shows three slice planes. The 3D and AR views are for the annotated MRI case.
+Under **CT viewer**, choose **Open local CT (.nii.gz)** and select the converted volume. The browser uses a local file URL. It also includes a synthetic CT phantom generated from the DICOM test fixture.
+
+### Real head CT reconstruction
+
+To inspect the result, use **Open local CT (.nii.gz)** for the exported volume and **Open local CT surface (.glb)** for its 3D mesh. The surface follows a bone threshold. The CT sample is already distributed as NIfTI, so this example exercises reconstruction while the DICOM fixture exercises raw import.
+
+Source: Hunold, A., Güllmar, D., and Haueisen, J. (2019), [CT Dataset of a Human Head](https://doi.org/10.5281/zenodo.3374839), CC BY 4.0. The export creates a subsampled superior crop and threshold-derived mesh, with the lower head omitted. To reproduce from the original `PhantomCT.nii` (published MD5 `0a8c91e1b9bffc07ffbda2cb800ef9eb`), use the case preparation dependencies below and run:
+
+```sh
+python scripts/prepare_ct_surface.py case-input/PhantomCT.nii case-input/head-ct --superior-slices 70
+```
 
 ## Run locally
 

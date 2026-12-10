@@ -101,4 +101,11 @@
 - Capability and fit. Codex checked data and model sources, implemented DICOM geometry and intensity conversion with Python, reused the browser slice renderer, and added automated checks for reverse file order, Hounsfield units, orientation, and missing slices.
 - Model and reasoning effort. Unknown.
 - Evidence. [Importer](../scripts/import_ct.py), [synthetic DICOM fixture and tests](../tests/test_import_ct.py), and [local CT instructions](../README.md#import-ct-locally).
-- Status. A real CT series, CT-derived 3D geometry, and tumor inference remain separate from the synthetic CT milestone. MONAI's pretrained BraTS model requires four MRI sequences and is a candidate for a free local MRI experiment on appropriately licensed evaluation data.
+- Status. The synthetic fixture checks DICOM import. The separate real CT source is already in NIfTI format.
+
+### Real head CT reconstruction
+
+- Task. Reconstruct a surface from a real, redistribution-permitted head CT.
+- Capability and fit. Codex verified the source license and checksum, used Python to crop the superior skull and derive a bone-threshold mesh, and added a local file picker for the interactive surface. The export produced 256 × 256 × 35 voxels and a 94,924-triangle surface.
+- Model and reasoning effort. Unknown.
+- Evidence. [Source and reproduction steps](../README.md#real-head-ct-reconstruction) and [surface exporter](../scripts/prepare_ct_surface.py). The real scan and derived assets are kept in local ignored storage. The annotated MRI remains the tumor example.
