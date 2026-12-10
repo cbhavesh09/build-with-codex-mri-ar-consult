@@ -19,7 +19,7 @@ Use the app's HTTPS URL in Chrome with Google Play Services for AR installed and
 
 The entrant verified placement lock and the marker-to-slices flow on a Redmi Note 9 Pro. The automated suite also checks the bundled scan and segmentation grids and confirms the finding lies inside the supplied mask.
 
-In AR, use **Rotate left**, **Rotate right**, **Zoom out**, and **Zoom in** to adjust the placed model. Open **View MRI slices** to return to the scan and verify the browser 3D model appears immediately at its previous camera angle.
+In AR, swipe left or right to turn the model and up or down to tilt it. **Zoom out** and **Zoom in** adjust its scale. Tap the yellow marker or open **View MRI slices** to inspect the linked scan.
 
 ## Compare anatomy
 

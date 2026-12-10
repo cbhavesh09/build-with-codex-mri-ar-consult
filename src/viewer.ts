@@ -29,14 +29,21 @@ export function createViewer(
   const browserCamera = camera.clone();
 
   const model = new THREE.Group();
-  model.add(anatomy);
+  const pivot = new THREE.Group();
+  const contents = new THREE.Group();
+  pivot.position.y = 0.08;
+  pivot.rotation.order = 'YXZ';
+  contents.position.y = -pivot.position.y;
+  contents.add(anatomy);
+  pivot.add(contents);
+  model.add(pivot);
   const marker = new THREE.Mesh(
     new THREE.SphereGeometry(0.004, 16, 12),
     new THREE.MeshBasicMaterial({ color: '#fff09b', depthTest: false }),
   );
   marker.position.fromArray(markerPosition);
   marker.renderOrder = 3;
-  model.add(marker);
+  contents.add(marker);
   scene.add(model, new THREE.HemisphereLight(0xffffff, 0x506078, 2.5));
   scene.add(reference);
   reference.position.x = 0.11;
@@ -83,7 +90,9 @@ export function createViewer(
   canvas.addEventListener('pointerdown', startClick);
   canvas.addEventListener('pointerup', endClick);
   function preventOverlaySelect(event: Event) {
-    if (event.target instanceof Element && event.target.closest('button')) event.preventDefault();
+    if (event.target instanceof Element && event.target.closest('button, .ar-gesture')) {
+      event.preventDefault();
+    }
   }
   overlay.addEventListener('beforexrselect', preventOverlaySelect);
   function place() {
@@ -142,8 +151,17 @@ export function createViewer(
       model.position.x = enabled ? -0.11 : 0;
       resize();
     },
-    rotateAR(direction: -1 | 1) {
-      if (placed) model.rotateY(direction * Math.PI / 8);
+    rotateAR(dx: number, dy: number) {
+      if (!placed) return;
+      pivot.rotation.y += dx * 0.012;
+      pivot.rotation.x = THREE.MathUtils.clamp(pivot.rotation.x + dy * 0.012, -Math.PI / 2, Math.PI / 2);
+    },
+    tapAR(x: number, y: number) {
+      if (!placed) return;
+      const view = renderer.xr.getCamera().cameras[0];
+      if (!view?.isPerspectiveCamera) return;
+      ray.setFromCamera(pointer.set(x, y), view);
+      if (pickMarker()) inspectInAR();
     },
     zoomAR(direction: -1 | 1) {
       if (placed) {
@@ -194,6 +212,7 @@ export function createViewer(
         model.position.set(comparing ? -0.11 : 0, 0, 0);
         model.quaternion.identity();
         model.scale.setScalar(1);
+        pivot.rotation.set(0, 0, 0);
         model.visible = true;
         reference.visible = comparing;
         reticle.visible = false;

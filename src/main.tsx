@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Group, Mesh, MeshStandardMaterial } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -12,6 +12,7 @@ import './style.css';
 function App() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const arOverlay = useRef<HTMLDivElement>(null);
+  const swipe = useRef<{ id: number; x: number; y: number; dragging: boolean }>(null);
   const [arState, setARState] = useState<'inactive' | 'placing' | 'placed' | 'selected'>('inactive');
   const viewer = useRef<ReturnType<typeof createViewer>>(null);
   const [supported, setSupported] = useState(false);
@@ -117,6 +118,36 @@ function App() {
     }
   }
 
+  function startSwipe(event: PointerEvent<HTMLDivElement>) {
+    if (!event.isPrimary) return;
+    swipe.current = { id: event.pointerId, x: event.clientX, y: event.clientY, dragging: false };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function moveSwipe(event: PointerEvent<HTMLDivElement>) {
+    const gesture = swipe.current;
+    if (gesture?.id !== event.pointerId) return;
+    const dx = event.clientX - gesture.x;
+    const dy = event.clientY - gesture.y;
+    if (!gesture.dragging && Math.hypot(dx, dy) < 8) return;
+    gesture.dragging = true;
+    gesture.x = event.clientX;
+    gesture.y = event.clientY;
+    viewer.current?.rotateAR(dx, dy);
+  }
+
+  function endSwipe(event: PointerEvent<HTMLDivElement>) {
+    const gesture = swipe.current;
+    if (gesture?.id !== event.pointerId) return;
+    swipe.current = null;
+    if (gesture.dragging || Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) >= 8) return;
+    const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
+    viewer.current?.tapAR(
+      2 * (event.clientX - left) / width - 1,
+      1 - 2 * (event.clientY - top) / height,
+    );
+  }
+
   function saveView() {
     if (!viewer.current) return;
     try {
@@ -151,17 +182,19 @@ function App() {
       </header>
       <canvas ref={canvas} aria-label="Interactive 3D model with a finding marker" />
       <div ref={arOverlay} className="ar-overlay">
+        {(arState === 'placed' || arState === 'selected') && (
+          <div className="ar-gesture" aria-hidden="true" onPointerDown={startSwipe}
+            onPointerMove={moveSwipe} onPointerUp={endSwipe} onLostPointerCapture={() => { swipe.current = null; }} />
+        )}
         {arState !== 'inactive' && (
           <section className="ar-panel">
             <p role="status">{{
               placing: 'Aim at a table and tap when the ring appears.',
-              placed: 'Model placed. Tap the yellow marker to select the finding.',
-              selected: 'Annotated finding selected.',
+              placed: 'Swipe left, right, up, or down to rotate. Tap the yellow marker to select the finding.',
+              selected: 'Annotated finding selected. Swipe to rotate.',
             }[arState]}</p>
             {arState !== 'placing' && (
               <div className="actions" role="group" aria-label="Adjust AR model">
-                <button onClick={() => viewer.current?.rotateAR(-1)}>Rotate left</button>
-                <button onClick={() => viewer.current?.rotateAR(1)}>Rotate right</button>
                 <button onClick={() => viewer.current?.zoomAR(-1)}>Zoom out</button>
                 <button onClick={() => viewer.current?.zoomAR(1)}>Zoom in</button>
               </div>
@@ -197,7 +230,7 @@ function App() {
             <li><span className="swatch finding-swatch" aria-hidden="true" /> Annotated tumor</li>
             <li><span className="swatch reference-swatch" aria-hidden="true" /> MNI152 reference</li>
           </ul>
-          <p>The colored region comes from the MRI annotation. Use <strong>Show inside</strong> to see it through the brain surface or select the marker to verify it on the scan. The reference gives anatomical context without registration.</p>
+          <p>Use the average brain as a guide to overall shape and orientation. The two outer surfaces may look similar. To see what this case actually annotates, use <strong>Show inside</strong> or select the marker to check the source MRI. The models are unregistered, so differences in shape are not evidence of disease.</p>
           <p><a href="https://www.templateflow.org/templates/MNI152NLin2009cAsym/">Reference source</a>
             {' · '}<a href={`${import.meta.env.BASE_URL}reference/mni152/LICENSE.txt`}>Reference license</a>
           </p>

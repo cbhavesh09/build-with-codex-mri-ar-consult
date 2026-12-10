@@ -18,6 +18,7 @@ a { color: #a5e6dc; }
 .slice-canvas { height: min(70vh, 650px); min-height: 330px; }
 .ar-overlay { display: none; }
 .ar-overlay:xr-overlay { display: block; pointer-events: none; background: transparent; }
+.ar-gesture { position: absolute; inset: 0; pointer-events: auto; touch-action: none; }
 .ar-panel {
   position: absolute;
   inset: auto 1rem max(1rem, env(safe-area-inset-bottom)) 1rem;

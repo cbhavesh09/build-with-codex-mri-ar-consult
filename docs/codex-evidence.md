@@ -86,3 +86,4 @@
 - Evidence. [Comparison and provenance](../README.md#compare-anatomy), [reference export script](../scripts/prepare_reference.py), and [MNI license](../public/reference/mni152/LICENSE.txt).
 - Physical review. The entrant confirmed side-by-side rendering on the Redmi Note 9 Pro and reported that the case surface was too faint, the reference color distracted, and the visual difference was unclear.
 - Follow-up. Codex increased the case surface opacity, used a neutral reference color, added a legend, and provided a toggle between solid and translucent case surfaces. The annotated tumor remains linked to the source slices. The adjusted palette and controls still need a device retest.
+- The entrant confirmed the improved surface and tumor visibility on the Redmi. Codex clarified the comparison's role and implemented two-axis AR swipe rotation with short taps reserved for picking. Model and reasoning effort are unknown. The new gesture requires a physical retest.
