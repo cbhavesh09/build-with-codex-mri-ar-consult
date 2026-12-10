@@ -66,6 +66,17 @@ export function createViewer(
   scene.add(reference);
   reference.position.x = 0.11;
   reference.visible = false;
+  const comparisonDotGeometry = new THREE.SphereGeometry(0.0035, 16, 12);
+  const comparisonDotMaterial = new THREE.MeshBasicMaterial({ color: '#e6a0ff', depthTest: false });
+  const caseDot = new THREE.Mesh(comparisonDotGeometry, comparisonDotMaterial);
+  const referenceDot = new THREE.Mesh(comparisonDotGeometry, comparisonDotMaterial);
+  for (const dot of [caseDot, referenceDot]) {
+    dot.renderOrder = 4;
+    dot.visible = false;
+  }
+  contents.add(caseDot);
+  reference.add(referenceDot);
+  let hasComparisonPoint = false;
   let comparing = false;
 
   const reticle = new THREE.Mesh(
@@ -96,7 +107,23 @@ export function createViewer(
     anatomy.updateWorldMatrix(true, true);
     const hit = ray.intersectObject(anatomy, true).find(({ point }) =>
       !renderer.localClippingEnabled || cutPlane.distanceToPoint(point) >= 0);
-    if (hit) inspectRegion(contents.worldToLocal(hit.point));
+    let point: THREE.Vector3 | undefined;
+    if (reference.visible) {
+      reference.updateWorldMatrix(true, true);
+      const referenceHit = ray.intersectObject(reference, true).find(({ object }) => object !== referenceDot);
+      if (referenceHit && (!hit || referenceHit.distance < hit.distance)) {
+        point = reference.worldToLocal(referenceHit.point);
+      }
+    }
+    if (!point && hit) point = contents.worldToLocal(hit.point);
+    if (!point) return;
+    if (reference.visible) {
+      hasComparisonPoint = true;
+      caseDot.position.copy(point);
+      referenceDot.position.copy(point);
+      caseDot.visible = referenceDot.visible = true;
+    }
+    inspectRegion(point);
   }
   function startClick(event: PointerEvent) {
     press.set(event.clientX, event.clientY);
@@ -199,6 +226,7 @@ export function createViewer(
     compareReference(enabled: boolean) {
       comparing = enabled;
       reference.visible = enabled;
+      caseDot.visible = referenceDot.visible = enabled && hasComparisonPoint;
       model.position.x = enabled ? -0.11 : 0;
       resize();
     },
@@ -268,6 +296,7 @@ export function createViewer(
         pivot.rotation.set(0, 0, 0);
         model.visible = true;
         reference.visible = comparing;
+        caseDot.visible = comparing && hasComparisonPoint;
         reticle.visible = false;
         setStatus('Drag to rotate. Scroll or pinch to zoom.');
       }, { once: true });
@@ -296,6 +325,7 @@ export function createViewer(
         scene.background = null;
         model.visible = false;
         reference.visible = false;
+        caseDot.visible = false;
         controls.enabled = false;
         stage = 'starting the 3D renderer';
         await renderer.xr.setSession(active);
@@ -318,6 +348,8 @@ export function createViewer(
       marker.material.dispose();
       predictionMesh?.geometry.dispose();
       predictionMaterial.dispose();
+      comparisonDotGeometry.dispose();
+      comparisonDotMaterial.dispose();
       reticle.geometry.dispose();
       reticle.material.dispose();
       renderer.dispose();

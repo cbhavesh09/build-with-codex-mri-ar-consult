@@ -49,8 +49,9 @@ test('published MRI and segmentation agree on the finding location', () => {
   assert.ok(mask.data[offset + i + width * (j + height * k)] > 0, 'finding must be inside the supplied mask');
 });
 
-test('release includes the three GLB surfaces and the reference copyright notice', () => {
-  const meshes = [new URL('brain.glb', bundle), new URL('tumor.glb', bundle), new URL('brain.glb', reference)];
+test('release includes the GLB surfaces and the reference copyright notice', () => {
+  const meshes = [new URL('brain.glb', bundle), new URL('tumor.glb', bundle),
+    new URL('brain.glb', reference), new URL('symmetric-atlas-grid.glb', reference)];
   for (const mesh of meshes) {
     const data = readFileSync(mesh);
     assert.equal(data.toString('ascii', 0, 4), 'glTF', mesh.pathname);

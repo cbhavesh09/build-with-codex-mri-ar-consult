@@ -88,16 +88,16 @@ The labels come from Manera, Dadar, Fonov, and Collins, [CerebrA](https://doi.or
 
 ## Compare anatomy
 
-Choose **Compare reference brain** in the browser to show the annotated case alongside the MNI152 average adult brain. The two surfaces use the same physical scale and camera controls. This is a visual comparison without anatomical registration.
+Choose **Compare reference brain** in the browser to show the annotated case alongside the MNI152 average adult brain. The viewer applies the inverse of the case-to-CerebrA affine fit to the reference. Tap either brain to place matching purple dots on both models and show the approximate region name. Choose **View tapped region on MRI** to see the corresponding case point.
 
 Use **Show inside** to switch the MRI brain between a translucent view of the orange tumor annotation and an opaque view of the outer surface. Select the finding to verify its location on the MRI slices.
 
-The reference surface is derived from the 2 mm brain mask of the ICBM 152 Nonlinear Asymmetrical template (Fonov et al., 2009c), distributed by [TemplateFlow](https://www.templateflow.org/templates/MNI152NLin2009cAsym/). The [MNI license and copyright notice](public/reference/mni152/LICENSE.txt) accompany the exported mesh. See the TemplateFlow page for the template publications and citations.
+The aligned reference uses the [ICBM152 nonlinear symmetric template](https://www.templateflow.org/templates/MNI152NLin2009cSym/), which shares the CerebrA coordinates. The registration aligns overall anatomy. Fine boundaries can still differ from the sample, especially near a finding. The [MNI license and copyright notice](public/reference/mni152/LICENSE.txt) accompany the reference surfaces.
 
-To regenerate the mesh, download the [source mask](https://templateflow.s3.amazonaws.com/tpl-MNI152NLin2009cAsym/tpl-MNI152NLin2009cAsym_res-02_desc-brain_mask.nii.gz) to `case-input/mni152-brain-mask.nii.gz`. Its SHA-256 is `7a71e9ce99d2af7b68bb5c163908c8e25f4c7a198806fb0893a5c1759b480ecd`. With the preparation dependencies installed, run:
+With the preparation dependencies and the symmetric TemplateFlow inputs used by `prepare_regions.py`, regenerate the reference mesh in the atlas grid:
 
 ```sh
-python scripts/prepare_reference.py case-input/mni152-brain-mask.nii.gz public/reference/mni152/brain.glb
+python scripts/prepare_reference.py case-input/tpl-MNI152NLin2009cSym_res-1_desc-brain_mask.nii.gz public/reference/mni152/symmetric-atlas-grid.glb --atlas-volume case-input/tpl-MNI152NLin2009cSym_atlas-CerebrA_res-1_dseg.nii.gz
 ```
 
 ## Sample provenance and preparation

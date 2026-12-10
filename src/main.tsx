@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Group, Mesh, MeshStandardMaterial } from 'three';
+import { Group, Mesh, MeshStandardMaterial, type Matrix4 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createViewer } from './viewer';
 import { caseBase, loadCase, type MriCase } from './mri-case';
@@ -46,7 +46,7 @@ function App() {
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
-    let lookupRegion: Awaited<ReturnType<typeof loadRegions>> | undefined;
+    let lookupRegion: Awaited<ReturnType<typeof loadRegions>>['lookup'] | undefined;
     let regionLoadFailed = false;
     const anatomy = new Group();
     const annotation = new Group();
@@ -59,7 +59,7 @@ function App() {
       color: '#ff6735', emissive: '#9e2c0b', emissiveIntensity: 0.55, roughness: 0.75,
     });
     const referenceMaterial = new MeshStandardMaterial({ color: '#c5b5ad', roughness: 0.8 });
-    async function addMesh(url: string, target: Group, material: MeshStandardMaterial, renderOrder: number) {
+    async function addMesh(url: string, target: Group, material: MeshStandardMaterial, renderOrder: number, transform?: Matrix4) {
       const response = await fetch(url, { signal });
       if (!response.ok) throw new Error('Could not download the MRI mesh.');
       const gltf = await new GLTFLoader().parseAsync(await response.arrayBuffer(), caseBase);
@@ -71,7 +71,14 @@ function App() {
         object.material = material;
         object.renderOrder = renderOrder;
       });
-      if (!signal.aborted) target.add(gltf.scene);
+      if (!signal.aborted) {
+        if (transform) {
+          // Preserve the full affine, including shear, in the atlas mesh transform.
+          gltf.scene.matrix.copy(transform);
+          gltf.scene.matrixAutoUpdate = false;
+        }
+        target.add(gltf.scene);
+      }
     }
     void Promise.all([
       loadCase(signal),
@@ -119,11 +126,13 @@ function App() {
       );
       setMriCase(data);
       setStatus('Drag to rotate. Scroll or pinch to zoom.');
-      void loadRegions(caseBase, signal).then((lookup) => { lookupRegion = lookup; })
-        .catch(() => { regionLoadFailed = true; });
-      void addMesh(`${import.meta.env.BASE_URL}reference/mni152/brain.glb`, reference, referenceMaterial, 0)
-        .then(() => { if (!signal.aborted) setReferenceAvailable(true); })
-        .catch(() => {});
+      void loadRegions(caseBase, signal).then(({ lookup, atlasToMesh }) => {
+        lookupRegion = lookup;
+        void addMesh(`${import.meta.env.BASE_URL}reference/mni152/symmetric-atlas-grid.glb`,
+          reference, referenceMaterial, 0, atlasToMesh)
+          .then(() => { if (!signal.aborted) setReferenceAvailable(true); })
+          .catch(() => {});
+      }).catch(() => { regionLoadFailed = true; });
     }).catch(() => {
       if (!signal.aborted) setStatus('Could not load the MRI case or start the 3D viewer.');
     });
@@ -336,8 +345,8 @@ function App() {
             </li>
             <li><span className="swatch reference-swatch" aria-hidden="true" /> MNI152 reference</li>
           </ul>
-          <p>Use the average brain as a guide to overall shape and orientation. Use <strong>Show inside</strong> to see the selected mask or select its marker to check the MRI slices.</p>
-          <p><a href="https://www.templateflow.org/templates/MNI152NLin2009cAsym/">Reference source</a>
+          <p>Tap either brain to mark the corresponding point in both. The reference is aligned with a whole-brain affine fit, so fine anatomical boundaries may differ.</p>
+          <p><a href="https://www.templateflow.org/templates/MNI152NLin2009cSym/">Reference source</a>
             {' · '}<a href={`${import.meta.env.BASE_URL}reference/mni152/LICENSE.txt`}>Reference license</a>
           </p>
         </section>
