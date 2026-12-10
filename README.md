@@ -17,7 +17,7 @@ Open the localhost URL printed by Vite. Drag to rotate and scroll or pinch to zo
 
 Use the app's HTTPS URL in Chrome with Google Play Services for AR installed and enabled. Select **View in AR**, allow camera access, aim at a table until the placement ring appears, and tap. Walk around the model and tap empty space to check that it stays put. Use **Reposition** to place it again. Tap the yellow marker and choose **View MRI slices** to return to the linked scan. On browsers without an AR overlay, tapping the marker returns directly to the scan.
 
-Physical phone verification of the MRI case is pending. The prior synthetic build passed the user's Redmi startup retest.
+The entrant verified placement lock and the marker-to-slices flow on a Redmi Note 9 Pro. The automated suite also checks the bundled scan and segmentation grids and confirms the finding lies inside the supplied mask.
 
 ## Sample provenance and preparation
 

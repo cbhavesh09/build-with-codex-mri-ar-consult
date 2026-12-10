@@ -63,4 +63,11 @@
 
 - The entrant reported that immersive AR hid the viewer controls and taps moved the placed model.
 - Codex reviewed the XR event flow and separated placement from finding selection. It added an optional DOM overlay with explicit Reposition and MRI slice controls, plus a direct return to the scan when the marker is selected on devices without the overlay.
-- Model and reasoning effort are unknown. The updated Redmi interaction still needs a physical retest.
+- Model and reasoning effort are unknown. The entrant confirmed on their Redmi Note 9 Pro that tapping empty space leaves the model in place and tapping the marker lets them open the MRI slices. [Deployment tested](https://github.com/cbhavesh09/build-with-codex-mri-ar-consult/actions/runs/48517127513).
+
+### Case-bundle regression check
+
+- Task. Verify the published scan, annotation, and case transform together before each deployment.
+- Capability and fit. Codex inspected the NIfTI headers and added a Node test that runs in the existing GitHub Actions workflow. It compares the scan and mask dimensions and sforms, checks the manifest affine, and samples the corresponding annotation voxel.
+- Model and reasoning effort. Unknown.
+- Evidence. [MRI case test](../tests/mri-case.test.ts). The test verifies asset geometry and the mask lookup. The exact rendered crosshair position across all orientations still needs a visual check.
