@@ -143,3 +143,10 @@
 - Capability and fit. Codex reused the viewer and consultation state and used print CSS so the browser produces a text summary without a backend.
 - Model and reasoning effort. Unknown.
 - Evidence. [Summary component](../src/consultation-summary.tsx) and [judge walkthrough](../README.md#judge-walkthrough). Phone print verification is pending.
+
+### Local MRI files
+
+- Task. Let users inspect a different MRI volume and a matching optional annotation without sending files to a server.
+- Capability and fit. Codex reused NiiVue and the existing grid check. The viewer opens a local file URL, rejects mismatched annotation geometry, and separates local files from the prepared demonstration case.
+- Model and reasoning effort. Unknown.
+- Evidence. [Local controls](../src/local-mri.tsx), [slice loader](../src/slices.tsx), and [setup instructions](../README.md#open-an-mri-locally). Browser and phone runtime verification are pending.

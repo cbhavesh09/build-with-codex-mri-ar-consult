@@ -6,6 +6,7 @@ import { createViewer } from './viewer';
 import { caseBase, loadCase, type MriCase } from './mri-case';
 import { Slices } from './slices';
 import { CtSurface } from './ct-surface';
+import { LocalMri } from './local-mri';
 import { loadRegions } from './regions';
 import { playNarration, stopSpeech } from './speech';
 import { explainRegion } from './narration-text';
@@ -384,6 +385,7 @@ function App() {
           }} />
       )}
       <p>Source annotation and MRI from <a href="https://doi.org/10.7937/tcia.bdgf-8v37">UCSF-PDGM via The Cancer Imaging Archive</a> (CC BY 4.0).</p>
+      <LocalMri />
       <section aria-labelledby="ct-heading">
         <h2 id="ct-heading">CT viewer</h2>
         <p>Try the synthetic CT sample or open a local CT volume converted by the DICOM import script.</p>

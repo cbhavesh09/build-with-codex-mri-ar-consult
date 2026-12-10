@@ -25,7 +25,11 @@ python -m unittest discover -s tests -p 'test_import_ct.py'
 
 Under **CT viewer**, choose **Open local CT (.nii.gz)** and select the converted volume. The browser uses a local file URL. It also includes a synthetic CT phantom generated from the DICOM test fixture.
 
-### Real head CT reconstruction
+## Open an MRI locally
+
+Under **Local MRI viewer**, choose a 3D NIfTI volume in `.nii` or `.nii.gz` format and select **Open local MRI**. An optional NIfTI annotation must match the scan dimensions and orientation. A mismatch leaves the scan open without the annotation. The local viewer shows axial, coronal, and sagittal slices. It does not generate a 3D surface or run segmentation.
+
+## Real head CT reconstruction
 
 To inspect the result, use **Open local CT (.nii.gz)** for the exported volume and **Open local CT surface (.glb)** for its 3D mesh. The surface follows a bone threshold. The CT sample is already distributed as NIfTI, so this example exercises reconstruction while the DICOM fixture exercises raw import.
 

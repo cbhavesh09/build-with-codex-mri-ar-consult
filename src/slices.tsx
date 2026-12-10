@@ -21,12 +21,13 @@ function sharesGrid(scan: NVImage, mask: NVImage) {
 }
 
 export function Slices({
-  finding, focus, selection = 0, ctSource, toMesh, onPrediction, onOverlayChange,
+  finding, focus, selection = 0, ctSource, localMri, toMesh, onPrediction, onOverlayChange,
 }: {
   finding?: Point3;
   focus?: Point3;
   selection?: number;
   ctSource?: string | File;
+  localMri?: { scan: File; mask?: File };
   toMesh?: (point: Point3) => Point3;
   onPrediction?: (surface: PredictionSurface) => void;
   onOverlayChange?: (source: 'annotation' | 'prediction') => void;
@@ -40,6 +41,7 @@ export function Slices({
   const currentFocus = useRef(focus);
   const modality = ctSource ? 'CT' : 'MRI';
   const [status, setStatus] = useState(`Loading ${modality} slices…`);
+  const [localMaskStatus, setLocalMaskStatus] = useState('');
   const [ready, setReady] = useState(false);
   const [predictionName, setPredictionName] = useState('');
   const [overlay, setOverlay] = useState<'annotation' | 'prediction'>('annotation');
@@ -50,31 +52,60 @@ export function Slices({
     let cancelled = false;
     let viewer: Niivue | undefined;
     const target = canvas.current!;
-    const localUrl = ctSource instanceof File ? URL.createObjectURL(ctSource) : undefined;
+    const localFile = localMri?.scan ?? (ctSource instanceof File ? ctSource : undefined);
+    const localUrl = localFile ? URL.createObjectURL(localFile) : undefined;
     async function load() {
       try {
-        const { Niivue, SLICE_TYPE } = await import('@niivue/niivue');
+        const { Niivue, NVImage, SLICE_TYPE } = await import('@niivue/niivue');
         if (cancelled) return;
         viewer = new Niivue({ show3Dcrosshair: false, crosshairColor: [0.3, 0.9, 1, 1] });
         await viewer.attachToCanvas(target);
         if (cancelled) return;
         viewer.setSliceType(SLICE_TYPE.MULTIPLANAR);
-        await viewer.loadVolumes(ctSource ? [{
-          url: localUrl ?? String(ctSource), name: 'scan.nii.gz', cal_min: -10, cal_max: 90,
-        }] : [
-          { url: `${caseBase}scan.nii.gz` },
-          { url: `${caseBase}mask.nii.gz`, colormap: 'warm', opacity: 0.5, cal_min: 0, cal_max: 1 },
-        ]);
+        if (localMri && localUrl) {
+          await viewer.loadVolumes([{ url: localUrl, name: localMri.scan.name }]);
+        } else if (ctSource) {
+          await viewer.loadVolumes([{
+            url: localUrl ?? String(ctSource), name: 'scan.nii.gz', cal_min: -10, cal_max: 90,
+          }]);
+        } else {
+          await viewer.loadVolumes([
+            { url: `${caseBase}scan.nii.gz` },
+            { url: `${caseBase}mask.nii.gz`, colormap: 'warm', opacity: 0.5, cal_min: 0, cal_max: 1 },
+          ]);
+        }
         if (cancelled) return;
+        if (localMri) {
+          const scan = viewer.volumes[0];
+          if (!scan || (scan.nFrame4D ?? 1) > 1) throw new Error('Choose one three-dimensional MRI volume.');
+          if (localMri.mask) {
+            try {
+              const mask = await NVImage.loadFromFile({
+                file: localMri.mask, colormap: 'warm', opacity: 0.5, cal_min: 0, cal_max: 1,
+              });
+              if (cancelled) return;
+              if ((mask.nFrame4D ?? 1) > 1 || !sharesGrid(scan, mask)) {
+                setLocalMaskStatus('The annotation must match the MRI grid and orientation. The scan is open by itself.');
+              } else {
+                viewer.addVolume(mask);
+                setLocalMaskStatus('Local annotation shown.');
+              }
+            } catch {
+              if (!cancelled) setLocalMaskStatus('Could not open the annotation. The scan is open by itself.');
+            }
+          }
+        }
         readyViewer.current = viewer;
         const initialPoint = currentFocus.current ?? finding;
         if (initialPoint) centerFinding(viewer, initialPoint);
         setStatus('');
         setReady(true);
-      } catch {
-        if (!cancelled) setStatus(`Could not render the ${modality} slices on this device.`);
+      } catch (error) {
+        if (!cancelled) setStatus(localMri && error instanceof Error
+          ? `Could not open local MRI: ${error.message}`
+          : `Could not render the ${modality} slices on this device.`);
       } finally {
-        if (cancelled) viewer?.cleanup();
+        if (cancelled || readyViewer.current !== viewer) viewer?.cleanup();
       }
     }
     void load();
@@ -84,7 +115,7 @@ export function Slices({
       readyViewer.current = null;
       if (localUrl) URL.revokeObjectURL(localUrl);
     };
-  }, [finding, ctSource, modality]);
+  }, [finding, ctSource, localMri, modality]);
 
   useEffect(() => {
     currentFocus.current = focus;
@@ -148,10 +179,12 @@ export function Slices({
 
   return (
     <section ref={section} aria-label={`${modality} cross-sections`}>
-      <h2>{modality} cross-sections</h2>
+      <h2>{localMri ? 'Local MRI' : modality} cross-sections</h2>
+      {localMri && <p>{localMri.scan.name}</p>}
       {focus && <p>Opened from the tapped brain surface.</p>}
       {status && <p role="status">{status}</p>}
-      {!ctSource && ready && (
+      {localMaskStatus && <p role="status">{localMaskStatus}</p>}
+      {!localMri && !ctSource && ready && (
         <fieldset className="overlay-controls">
           <legend>MRI overlay</legend>
           <label>
