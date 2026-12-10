@@ -72,6 +72,8 @@ Select **Cutaway** and move **Cut height** to remove part of the brain shell whi
 
 Tap the MRI brain surface in the browser or after placing it in AR. The viewer shows the nearest named CerebrA region within 6 mm in atlas space. Tapping the yellow finding marker still opens the linked MRI. The region name is an approximate atlas lookup based on a whole-brain affine fit. Points without a nearby atlas label stay unnamed.
 
+Select **View tapped region on MRI** to center the three crosshairs on the surface point you tapped. The crosshairs follow the case coordinates. The displayed region name is looked up separately in the atlas.
+
 The demo plays bundled English audio on a region tap, so it does not depend on an installed voice. **Read region** replays it when required by the browser. The overlap uses the supplied annotation even when the experimental AI prediction is selected. The on-screen transcript is always available.
 
 The clips were generated from the demo's fixed text with eSpeak NG via [Spellophone](https://spellophone.spellingcreator.org/guide/node) and encoded with FFmpeg. To regenerate with Node.js 24 and FFmpeg installed:

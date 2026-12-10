@@ -21,9 +21,10 @@ function sharesGrid(scan: NVImage, mask: NVImage) {
 }
 
 export function Slices({
-  finding, selection = 0, ctSource, toMesh, onPrediction, onOverlayChange,
+  finding, focus, selection = 0, ctSource, toMesh, onPrediction, onOverlayChange,
 }: {
   finding?: Point3;
+  focus?: Point3;
   selection?: number;
   ctSource?: string | File;
   toMesh?: (point: Point3) => Point3;
@@ -31,10 +32,12 @@ export function Slices({
   onOverlayChange?: (source: 'annotation' | 'prediction') => void;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const section = useRef<HTMLElement>(null);
   const readyViewer = useRef<Niivue>(null);
   const prediction = useRef<NVImage>(null);
   const predictionFinding = useRef<Point3>(null);
   const activeFinding = useRef<Point3 | undefined>(finding);
+  const currentFocus = useRef(focus);
   const modality = ctSource ? 'CT' : 'MRI';
   const [status, setStatus] = useState(`Loading ${modality} slices…`);
   const [ready, setReady] = useState(false);
@@ -64,7 +67,8 @@ export function Slices({
         ]);
         if (cancelled) return;
         readyViewer.current = viewer;
-        if (finding) centerFinding(viewer, finding);
+        const initialPoint = currentFocus.current ?? finding;
+        if (initialPoint) centerFinding(viewer, initialPoint);
         setStatus('');
         setReady(true);
       } catch {
@@ -83,8 +87,11 @@ export function Slices({
   }, [finding, ctSource, modality]);
 
   useEffect(() => {
-    if (readyViewer.current && activeFinding.current) centerFinding(readyViewer.current, activeFinding.current);
-  }, [finding, selection]);
+    currentFocus.current = focus;
+    const point = focus ?? activeFinding.current;
+    if (readyViewer.current && point) centerFinding(readyViewer.current, point);
+    if (focus) section.current?.scrollIntoView({ block: 'start' });
+  }, [finding, focus, selection]);
 
   function switchOverlay(source: 'annotation' | 'prediction') {
     const viewer = readyViewer.current;
@@ -140,8 +147,9 @@ export function Slices({
   }
 
   return (
-    <section aria-label={`${modality} cross-sections`}>
+    <section ref={section} aria-label={`${modality} cross-sections`}>
       <h2>{modality} cross-sections</h2>
+      {focus && <p>Opened from the tapped brain surface.</p>}
       {status && <p role="status">{status}</p>}
       {!ctSource && ready && (
         <fieldset className="overlay-controls">

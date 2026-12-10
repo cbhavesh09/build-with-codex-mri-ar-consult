@@ -25,10 +25,13 @@ function affine(values: Affine) {
 export function createCoordinateMap(voxelToScan: Affine, scanToMesh: Affine) {
   const scanToVoxel = affine(voxelToScan).invert();
   const meshFromScan = affine(scanToMesh);
+  const scanFromMesh = meshFromScan.clone().invert();
   return {
     toVoxel: (point: Point3): Point3 =>
       new Vector3(...point).applyMatrix4(scanToVoxel).toArray(),
     toMesh: (point: Point3): Point3 =>
       new Vector3(...point).applyMatrix4(meshFromScan).toArray(),
+    toScan: (point: Point3): Point3 =>
+      new Vector3(...point).applyMatrix4(scanFromMesh).toArray(),
   };
 }

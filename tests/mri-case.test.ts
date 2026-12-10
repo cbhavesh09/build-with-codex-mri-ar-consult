@@ -36,6 +36,8 @@ test('published MRI and segmentation agree on the finding location', () => {
   assert.deepEqual(mask.sform.map((value) => value + 0), scan.sform.map((value) => value + 0));
   assert.deepEqual(manifest.voxelToScan.map((value) => value + 0), [...scan.sform.map((value) => value + 0), 0, 0, 0, 1]);
   const map = createCoordinateMap(manifest.voxelToScan, manifest.scanToMesh);
+  const scanPoint = map.toScan(map.toMesh(manifest.finding));
+  assert.ok(scanPoint.every((value, axis) => Math.abs(value - manifest.finding[axis]) < 0.001));
   const voxel = map.toVoxel(manifest.finding);
   const [i, j, k] = voxel.map(Math.round);
   const [width, height, depth] = mask.dimensions;

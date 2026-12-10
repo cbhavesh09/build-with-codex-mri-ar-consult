@@ -9,6 +9,7 @@ import { CtSurface } from './ct-surface';
 import { loadRegions } from './regions';
 import { playNarration, stopSpeech } from './speech';
 import { explainRegion } from './narration-text';
+import type { Point3 } from './coordinates';
 import { Consultation } from './consultation';
 import { readBookmark, saveBookmark } from './bookmark';
 import './style.css';
@@ -22,6 +23,8 @@ function App() {
   const [region, setRegion] = useState('');
   const [regionExplanation, setRegionExplanation] = useState('');
   const [regionClip, setRegionClip] = useState('');
+  const [regionPoint, setRegionPoint] = useState<Point3>();
+  const [slicePoint, setSlicePoint] = useState<Point3>();
   const [regionSpeechStatus, setRegionSpeechStatus] = useState('');
   const viewer = useRef<ReturnType<typeof createViewer>>(null);
   const [supported, setSupported] = useState(false);
@@ -82,6 +85,8 @@ function App() {
           setRegion('');
           setRegionExplanation('');
           setRegionClip('');
+          setRegionPoint(undefined);
+          setSlicePoint(undefined);
           setRegionSpeechStatus('');
           setSelection((value) => value + 1);
         },
@@ -90,6 +95,7 @@ function App() {
           setARState(state);
           if (state === 'inactive') setARSection(undefined);
         }, reference, annotation, (point) => {
+          setRegionPoint(data.coordinates.toScan([point.x, point.y, point.z]));
           setRegionExplanation('');
           setRegionClip('');
           setRegionSpeechStatus('');
@@ -162,10 +168,15 @@ function App() {
   async function openSlicesFromAR() {
     try {
       await viewer.current?.endAR();
-      setSelection((value) => value + 1);
+      openSlices(regionPoint);
     } catch {
       setStatus('Could not close AR. Use the browser’s exit control.');
     }
+  }
+
+  function openSlices(point?: Point3) {
+    setSlicePoint(point);
+    setSelection((value) => value + 1);
   }
 
   function changeARSection(level?: number) {
@@ -222,7 +233,7 @@ function App() {
         return;
       }
       viewer.current.restoreView(saved);
-      setSelection((value) => value + 1);
+      openSlices();
       setBookmarkStatus('Saved view restored.');
     } catch {
       setBookmarkStatus('Could not open the saved view.');
@@ -277,7 +288,9 @@ function App() {
             <div className="actions">
               {arState !== 'placing' && (
                 <>
-                  <button onClick={() => void openSlicesFromAR()}>View MRI slices</button>
+                  <button onClick={() => void openSlicesFromAR()}>
+                    {regionPoint ? 'View tapped region on MRI' : 'View MRI slices'}
+                  </button>
                   <button onClick={() => {
                     changeARSection(undefined);
                     viewer.current?.repositionAR();
@@ -312,6 +325,7 @@ function App() {
         </>
       )}
       {regionSpeechStatus && <p role="status">{regionSpeechStatus}</p>}
+      {regionPoint && <button onClick={() => openSlices(regionPoint)}>View tapped region on MRI</button>}
       {predictionVisible && <p>Showing the experimental AI prediction in 3D and AR.</p>}
       {compare && (
         <section aria-label="Comparison legend">
@@ -329,7 +343,7 @@ function App() {
         </section>
       )}
       <div className="actions">
-        <button disabled={!mriCase} onClick={() => setSelection((value) => value + 1)}>Inspect annotated finding</button>
+        <button disabled={!mriCase} onClick={() => openSlices()}>Inspect annotated finding</button>
         <button disabled={!mriCase} onClick={restoreView}>Restore saved view</button>
         {!!selection && <button onClick={saveView}>Save current view</button>}
         {!!selection && (
@@ -341,7 +355,7 @@ function App() {
       {bookmarkStatus && <p role="status">{bookmarkStatus}</p>}
       {consultation && <Consultation prediction={predictionVisible} />}
       {!!selection && mriCase && (
-        <Slices finding={mriCase.finding} selection={selection} toMesh={mriCase.coordinates.toMesh}
+        <Slices finding={mriCase.finding} focus={slicePoint} selection={selection} toMesh={mriCase.coordinates.toMesh}
           onPrediction={(surface) => viewer.current?.setPrediction(surface)}
           onOverlayChange={(source) => {
             const isPrediction = source === 'prediction';
