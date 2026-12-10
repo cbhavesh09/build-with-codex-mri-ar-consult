@@ -134,6 +134,14 @@ function App() {
               placed: 'Model placed. Tap the yellow marker to select the finding.',
               selected: 'Annotated finding selected.',
             }[arState]}</p>
+            {arState !== 'placing' && (
+              <div className="actions" role="group" aria-label="Adjust AR model">
+                <button onClick={() => viewer.current?.rotateAR(-1)}>Rotate left</button>
+                <button onClick={() => viewer.current?.rotateAR(1)}>Rotate right</button>
+                <button onClick={() => viewer.current?.zoomAR(-1)}>Zoom out</button>
+                <button onClick={() => viewer.current?.zoomAR(1)}>Zoom in</button>
+              </div>
+            )}
             <div className="actions">
               {arState !== 'placing' && (
                 <>

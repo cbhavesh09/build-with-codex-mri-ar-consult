@@ -70,4 +70,10 @@
 - Task. Verify the published scan, annotation, and case transform together before each deployment.
 - Capability and fit. Codex inspected the NIfTI headers and added a Node test that runs in the existing GitHub Actions workflow. It compares the scan and mask dimensions and sforms, checks the manifest affine, and samples the corresponding annotation voxel.
 - Model and reasoning effort. Unknown.
-- Evidence. [MRI case test](../tests/mri-case.test.ts). The test verifies asset geometry and the mask lookup. The exact rendered crosshair position across all orientations still needs a visual check.
+- Evidence. [MRI case test](../tests/mri-case.test.ts). The test verifies asset geometry and the mask lookup. The entrant also confirmed that the rendered crosshair lands inside the highlighted region in all three slice views.
+
+### AR exit and model controls
+
+- The entrant reported that the 3D view needed a tap to reappear after opening the MRI slices from AR, and that AR lacked rotation and zoom.
+- Codex read the installed Three.js teardown code and restored the browser camera and redrew after the renderer's session-end event. The camera overlay now has rotation and zoom controls for the placed model. The original marker stays attached as the model changes.
+- Model and reasoning effort are unknown. Physical verification of the updated controls and browser return is pending.

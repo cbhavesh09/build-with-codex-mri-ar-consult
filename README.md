@@ -19,6 +19,8 @@ Use the app's HTTPS URL in Chrome with Google Play Services for AR installed and
 
 The entrant verified placement lock and the marker-to-slices flow on a Redmi Note 9 Pro. The automated suite also checks the bundled scan and segmentation grids and confirms the finding lies inside the supplied mask.
 
+In AR, use **Rotate left**, **Rotate right**, **Zoom out**, and **Zoom in** to adjust the placed model. Open **View MRI slices** to return to the scan and verify the browser 3D model appears immediately at its previous camera angle.
+
 ## Sample provenance and preparation
 
 UCSF Preoperative Diffuse Glioma MRI (UCSF-PDGM), case UCSF-PDGM-0004, from the University of California, San Francisco, via The Cancer Imaging Archive, [DOI 10.7937/tcia.bdgf-8v37](https://doi.org/10.7937/tcia.bdgf-8v37). The images and annotations are distributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

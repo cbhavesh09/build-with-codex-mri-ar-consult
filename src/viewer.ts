@@ -25,6 +25,7 @@ export function createViewer(
   const controls = new OrbitControls(camera, canvas);
   controls.target.set(0, 0.09, 0);
   controls.update();
+  const browserCamera = camera.clone();
 
   const model = new THREE.Group();
   model.add(anatomy);
@@ -58,6 +59,7 @@ export function createViewer(
   const markerTarget = new THREE.Sphere(new THREE.Vector3(), 0.012);
   function pickMarker() {
     marker.getWorldPosition(markerTarget.center);
+    markerTarget.radius = 0.012 * model.scale.x;
     return ray.ray.intersectsSphere(markerTarget);
   }
   function startClick(event: PointerEvent) {
@@ -106,6 +108,13 @@ export function createViewer(
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
   resize();
+  function restoreBrowserFrame() {
+    camera.copy(browserCamera);
+    controls.update();
+    resize();
+    renderer.render(scene, camera);
+  }
+  renderer.xr.addEventListener('sessionend', restoreBrowserFrame);
   renderer.setAnimationLoop((_time, frame) => {
     if (frame && source && !placed) {
       const space = renderer.xr.getReferenceSpace();
@@ -121,6 +130,14 @@ export function createViewer(
   });
 
   return {
+    rotateAR(direction: -1 | 1) {
+      if (placed) model.rotateY(direction * Math.PI / 8);
+    },
+    zoomAR(direction: -1 | 1) {
+      if (placed) {
+        model.scale.setScalar(THREE.MathUtils.clamp(model.scale.x * 1.25 ** direction, 0.5, 3));
+      }
+    },
     repositionAR() {
       if (!session || !placed) return;
       placed = false;
@@ -140,6 +157,7 @@ export function createViewer(
     },
     async startAR() {
       if (!navigator.xr || session) return;
+      browserCamera.copy(camera);
       let active: XRSession;
       try {
         active = await navigator.xr.requestSession('immersive-ar', {
@@ -163,9 +181,9 @@ export function createViewer(
         controls.enabled = true;
         model.position.set(0, 0, 0);
         model.quaternion.identity();
+        model.scale.setScalar(1);
         model.visible = true;
         reticle.visible = false;
-        resize();
         setStatus('Drag to rotate. Scroll or pinch to zoom.');
       }, { once: true });
       active.addEventListener('select', (event) => {
@@ -201,6 +219,7 @@ export function createViewer(
       }
     },
     dispose() {
+      renderer.xr.removeEventListener('sessionend', restoreBrowserFrame);
       overlay.removeEventListener('beforexrselect', preventOverlaySelect);
       canvas.removeEventListener('pointerdown', startClick);
       canvas.removeEventListener('pointerup', endClick);
