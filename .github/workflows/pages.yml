@@ -28,11 +28,6 @@ jobs:
       - run: python -m pip install nibabel==5.5.0 numpy==2.5.5 pydicom==3.0.2 SimpleITK==2.5.8
       - run: python -m unittest discover -s tests -p 'test_*.py'
       - run: pnpm build
-      - name: Publish demo explanation
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        env:
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-        run: node scripts/publish-demo-explanation.mjs
       - uses: actions/upload-pages-artifact@v4
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:

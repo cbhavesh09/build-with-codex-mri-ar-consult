@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Point3 } from './coordinates';
 import { LocalCaseSurface } from './local-case-surface';
 import { Slices } from './slices';
+import { Icon } from './icon';
 
 const sampleFiles = ['scan.nii.gz', 'skull.glb', 'ct-case.json'];
 const sampleRevision = 'ct-anatomy-2';
@@ -34,7 +35,7 @@ export function CtSample({ real = false }: { real?: boolean }) {
 
   return (
     <section className="sample-card" aria-label={title}>
-      <h3>{title}</h3>
+      <h3 className="icon-label"><Icon name="cube" />{title}</h3>
       <p>{real ? 'Bone from the full scan, including the eye sockets and nasal opening. The scan ends above the lower jaw.' : 'A generated skull with eye sockets, cheekbones, and a jaw for testing linked CT slices.'}</p>
       {!files && <button disabled={!!attempt && !error} onClick={() => {
         setError(false);

@@ -55,11 +55,11 @@ python scripts/align_mri.py case-input/current.nii.gz case-input/prior.nii.gz ca
 
 Open the original current MRI and `prior-aligned.nii.gz` in the viewer. Check agreement at recognizable anatomy in all three planes. Rigid alignment estimates rotation and translation. Differences in anatomy and scan coverage can still affect the result.
 
-## Groq explanation for the demo
+## Consultation explanation
 
-When configured, **Consultation mode** includes an AI explanation for the original demo annotation. The Pages build calls Groq once with fixed public text and publishes the result. Visitors need no key. The built-in explanation works without external API access.
+**Read the finding explanation** opens the sample transcript, narration, questions to bring to a consultation, and a guide to the three MRI planes. The published demo includes these resources in the app and works without an API key.
 
-To enable generation, create a key in the [Groq Console](https://console.groq.com/keys) while your organization is on the Free plan. Add it as the repository Actions secret `GROQ_API_KEY`, then run **Test and publish viewer** from the Actions tab. The build uses GPT-OSS 20B and writes only the explanation and its provenance to the public artifact. [Groq rate limits](https://console.groq.com/docs/rate-limits)
+The earlier Groq experiment paraphrased the public demo description. Its [generation code](scripts/demo-ai.ts) remains available as project evidence. The Pages workflow now publishes the consultation content directly.
 
 ## Real head CT reconstruction
 

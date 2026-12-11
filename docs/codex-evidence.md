@@ -245,3 +245,8 @@
 
 - Entrant feedback identified unclear purpose and audience, inconsistent spacing, and a dark first screen with few visual cues. Codex redesigned the first visit around a live 3D MRI preview, direct actions for reviewing and explaining findings, and a browsable workflow. The guide opens on demand, and the primary viewer and CT samples remain available without setup.
 - Codex edited React and responsive CSS. Chrome verified desktop and mobile layouts, the guide, MRI reference comparison, bundled prediction, focus on the patient explanation, print layout, and real CT loading. Model and reasoning effort are unknown. [Judge walkthrough](../README.md#judge-walkthrough) · [Viewer](../src/main.tsx) · [Guide](../src/walkthrough.tsx).
+
+### Scan contrast and consultation feedback
+
+- The entrant supplied screenshots showing that scan labels and controls became difficult to read after loading MRI or CT. Codex traced this to NiiVue applying black to its canvas parent and isolated it in a dedicated image frame. The surrounding controls keep their light theme, and slice orientation labels use a brighter color.
+- Codex styled native file selectors and added consistent action icons and a favicon. The Groq text paraphrased the public case description, so Codex replaced its UI with a guide to the scan planes and removed its Pages generation step. The research prediction remains available. Model and reasoning effort are unknown. [Slice viewer](../src/slices.tsx) · [Consultation](../src/consultation.tsx) · [Pages workflow](../.github/workflows/pages.yml).

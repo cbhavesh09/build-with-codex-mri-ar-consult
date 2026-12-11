@@ -66,7 +66,7 @@ export function LocalMri() {
       <h2 id="local-mri-heading">Local MRI viewer</h2>
       <p>Open a 3D NIfTI scan and, optionally, an annotation on the same spatial grid. Both files stay on this device.</p>
       <form onSubmit={open}>
-        <div className="actions">
+        <div className="file-fields">
           <label>MRI volume <input name="scan" type="file" accept=".nii,.gz" required /></label>
           <label>Annotation (optional) <input name="annotation" type="file" accept=".nii,.gz" /></label>
         </div>
@@ -75,11 +75,13 @@ export function LocalMri() {
           <p>Choose a prior scan on the current scan’s grid. If the scans are unaligned,
             use the <a href="https://github.com/cbhavesh09/build-with-codex-mri-ar-consult#align-a-prior-mri-automatically">local automatic alignment command</a> first.
           </p>
-          <label>Prior MRI <input name="prior" type="file" accept=".nii,.gz" /></label>
+          <div className="file-fields">
+            <label>Prior MRI <input name="prior" type="file" accept=".nii,.gz" /></label>
+          </div>
         </details>
         <details>
           <summary>Add 3D surfaces from the same export</summary>
-          <div className="actions">
+          <div className="file-fields">
             <label>Brain surface <input name="brain" type="file" accept=".glb" /></label>
             <label>Finding surface (optional) <input name="finding" type="file" accept=".glb" /></label>
             <label>Case manifest for linked AR (optional) <input name="manifest" type="file" accept=".json" /></label>

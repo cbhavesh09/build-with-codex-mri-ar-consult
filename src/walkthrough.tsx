@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Icon } from './icon';
 
 const steps = [
   {
@@ -28,7 +29,7 @@ export function Walkthrough() {
       <button className="secondary-button" onClick={() => {
         setStep(0);
         dialog.current?.showModal();
-      }}>Quick guide</button>
+      }}><Icon name="guide" />Quick guide</button>
       <dialog ref={dialog} className="guide" aria-labelledby="guide-title">
         <div className="guide-top">
           <span>Quick guide · {step + 1} of {steps.length}</span>

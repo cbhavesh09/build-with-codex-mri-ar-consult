@@ -14,6 +14,7 @@ import type { Point3 } from './coordinates';
 import { ArAxial } from './ar-axial';
 import { CtSample } from './ct-sample';
 import { Walkthrough } from './walkthrough';
+import { Icon } from './icon';
 import { Consultation } from './consultation';
 import { ConsultationSummary } from './consultation-summary';
 import { readBookmark, saveBookmark } from './bookmark';
@@ -287,7 +288,7 @@ function App() {
   return (
     <main className={summaryOpen ? 'print-summary' : undefined}>
       <nav className="topbar" aria-label="Viewer navigation">
-        <a className="brand" href="#overview"><span className="brand-mark" aria-hidden="true">+</span> BrainLens AR</a>
+        <a className="brand" href="#overview"><span className="brand-mark"><Icon name="scan" /></span> BrainLens AR</a>
         <div className="topbar-actions">
           <a href="#viewer">MRI viewer</a>
           <a href="#samples">CT library</a>
@@ -310,16 +311,16 @@ function App() {
           <canvas ref={canvas} aria-label="Interactive 3D model with a finding marker" />
           <div className="stage-bottom">
             <span><i className="marker-dot" aria-hidden="true" /> Finding marker</span>
-            <span>Drag to rotate · Pinch or scroll to zoom</span>
+          <span>Drag to rotate · Pinch or scroll to zoom</span>
           </div>
           <div className="stage-actions" role="group" aria-label="3D model tools">
             <button className="secondary-button" disabled={!referenceAvailable} aria-pressed={compare} onClick={() => {
               viewer.current?.compareReference(!compare);
               setCompare(!compare);
-            }}>Compare reference</button>
+            }}><Icon name="layers" />Compare reference</button>
             <button className="secondary-button" disabled={!mriCase} aria-pressed={showInside} onClick={() => setShowInside((visible) => !visible)}>Show inside</button>
             <button className="secondary-button" aria-describedby="ar-requirements"
-              disabled={!mriCase || !supported || starting} onClick={() => void startAR()}>View in AR</button>
+              disabled={!mriCase || !supported || starting} onClick={() => void startAR()}><Icon name="cube" />View in AR</button>
           </div>
           {region && <p className="stage-region" aria-live="polite">
             {regionExplanation ? `Approximate region · ${region}` : region}
@@ -394,8 +395,8 @@ function App() {
           <p>Review the original scan and its supplied tumor annotation.</p>
         </header>
         <div className="actions">
-          <button disabled={!mriCase} onClick={() => openSlices()}>Inspect annotated finding</button>
-          <button className="secondary-button" disabled={!mriCase} onClick={openPatientView}>Read the finding explanation</button>
+          <button disabled={!mriCase} onClick={() => openSlices()}><Icon name="scan" />Inspect annotated finding</button>
+          <button className="secondary-button" disabled={!mriCase} onClick={openPatientView}><Icon name="info" />Read the finding explanation</button>
         </div>
         <p className="control-note" id="ar-requirements">{supported ? 'In AR, point at a table and tap the placement ring.' : 'The 3D viewer works here. Tabletop AR requires a compatible Android phone.'}</p>
         <div className="region-panel">
@@ -503,6 +504,8 @@ function App() {
           <p>Try the synthetic CT sample or open a local CT volume converted by the DICOM import script.</p>
           <div className="actions">
             <button onClick={() => { setCtFocus(undefined); setCtSource(`${import.meta.env.BASE_URL}cases/ct-phantom/scan.nii.gz`); setCtRevision((n) => n + 1); }}>Open synthetic CT sample</button>
+          </div>
+          <div className="file-fields">
             <label>
               Open local CT (.nii.gz){' '}
               <input type="file" accept=".gz" onChange={(event) => {
@@ -530,9 +533,11 @@ function App() {
                 event.currentTarget.value = '';
               }} />
             </label>
+          </div>
+          {(ctSurface || ctSource) && <div className="actions">
             {ctSurface && <button onClick={() => { setCtSurface(undefined); setCtFocus(undefined); }}>Close CT surface</button>}
             {ctSource && <button onClick={() => { setCtSource(undefined); setCtFocus(undefined); }}>Close CT</button>}
-          </div>
+          </div>}
           {ctSurface && (
             <>
               <p>This CT crop shows the upper skull. The 3D surface follows bone density.</p>

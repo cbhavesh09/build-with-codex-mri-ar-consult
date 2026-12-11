@@ -3,6 +3,7 @@ import type { Niivue, NVImage } from '@niivue/niivue';
 import { caseBase } from './mri-case';
 import type { Point3 } from './coordinates';
 import { buildPredictionSurface, type PredictionSurface } from './prediction-surface';
+import { Icon } from './icon';
 
 function centerFinding(viewer: Niivue, finding: Point3) {
   viewer.scene.crosshairPos = viewer.mm2frac([...finding]);
@@ -64,7 +65,9 @@ export function Slices({
       try {
         const { Niivue, NVImage, SLICE_TYPE } = await import('@niivue/niivue');
         if (cancelled) return;
-        viewer = new Niivue({ show3Dcrosshair: false, crosshairColor: [0.3, 0.9, 1, 1] });
+        viewer = new Niivue({
+          show3Dcrosshair: false, crosshairColor: [0.3, 0.9, 1, 1], fontColor: [0.93, 0.96, 1, 1],
+        });
         await viewer.attachToCanvas(target);
         if (cancelled) return;
         viewer.setSliceType(SLICE_TYPE.MULTIPLANAR);
@@ -226,7 +229,7 @@ export function Slices({
 
   return (
     <section ref={section} className="scan-panel" aria-label={`${modality} cross-sections`}>
-      <h2>{localMri ? 'Local MRI' : modality} cross-sections</h2>
+      <h2 className="icon-label"><Icon name="layers" />{localMri ? 'Local MRI' : modality} cross-sections</h2>
       {localMri && timepoint !== 'blend' && <p>{timepoint === 'prior' ? localMri.prior?.name : localMri.scan.name}</p>}
       {localMri && timepoint === 'blend' && <p>Current: {localMri.scan.name} · Prior: {localMri.prior?.name}</p>}
       {focus && <p>{localMri ? 'Opened at the exported finding.' : 'Opened at the tapped surface point.'}</p>}
@@ -280,7 +283,9 @@ export function Slices({
           <p>This choice also changes the 3D surface and marker in the browser and in AR.</p>
         </fieldset>
       )}
-      <canvas className="slice-canvas" ref={canvas} aria-label={`Axial, coronal, and sagittal ${modality} slices`} />
+      <div className="slice-frame">
+        <canvas className="slice-canvas" ref={canvas} aria-label={`Axial, coronal, and sagittal ${modality} slices`} />
+      </div>
     </section>
   );
 }
