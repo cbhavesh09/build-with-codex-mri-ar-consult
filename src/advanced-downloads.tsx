@@ -19,7 +19,7 @@ function DownloadFields({ directory, files, prefix = '' }: {
   return <dl>{files.map(([field, name]) => (
     <div key={name}>
       <dt>{field}</dt>
-      <dd><a download={prefix + name} href={`${import.meta.env.BASE_URL}cases/${directory}/${name}`}>{prefix + name}</a></dd>
+      <dd><a download={prefix + name} href={`${import.meta.env.BASE_URL}cases/${directory}/${name}?v=practice-1`}>{prefix + name}</a></dd>
     </div>
   ))}</dl>;
 }
