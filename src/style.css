@@ -42,6 +42,8 @@ a { color: #a5e6dc; }
 .consultation-summary h2 { margin-top: 0; }
 .consultation-summary dt { font-weight: 650; }
 .consultation-summary dd { margin: .25rem 0 .8rem; }
+.mri-blend { margin: .75rem 0; }
+.mri-blend input { display: block; width: min(100%, 24rem); margin: .5rem 0; }
 @media print {
   :root { background: #fff; color: #111; }
   .print-summary { width: auto; margin: 0; }

@@ -179,3 +179,4 @@
 - Model and reasoning effort. Unknown.
 - Evidence. [Alignment instructions](../README.md#align-a-prior-mri-automatically), [script](../scripts/align_mri.py), and [registration tests](../tests/test_align_mri.py).
 - Verification. Codex ran the command on a rotated, shifted, and cropped copy of the public sample. The result matched the current grid. Three landmarks were within 0.42 mm of the known transform. This check used simulated motion on one sample. The imported output still needs a phone check.
+- Visual alignment follow-up. Codex added a **Blend scans** control using the existing registered volume stack. The user can vary prior opacity while keeping the crosshair in place. The annotation is hidden during blending so the anatomy is visible. Model and reasoning effort are unknown. Redmi interaction testing remains open.

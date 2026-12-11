@@ -45,7 +45,8 @@ export function Slices({
   const localVolumes = useRef<{ current: NVImage; prior?: NVImage; mask?: NVImage }>(null);
   const [priorStatus, setPriorStatus] = useState('');
   const [canCompare, setCanCompare] = useState(false);
-  const [timepoint, setTimepoint] = useState<'current' | 'prior'>('current');
+  const [timepoint, setTimepoint] = useState<'current' | 'prior' | 'blend'>('current');
+  const [priorBlend, setPriorBlend] = useState(0.5);
   const [ready, setReady] = useState(false);
   const [predictionName, setPredictionName] = useState('');
   const [overlay, setOverlay] = useState<'annotation' | 'prediction'>('annotation');
@@ -146,14 +147,16 @@ export function Slices({
     if (focus) section.current?.scrollIntoView({ block: 'start' });
   }, [finding, focus, selection]);
 
-  function showTimepoint(next: 'current' | 'prior') {
+  function showTimepoint(next: 'current' | 'prior' | 'blend', blend = priorBlend) {
     const viewer = readyViewer.current;
     const volumes = localVolumes.current;
     if (!viewer || !volumes?.prior) return;
     const crosshair = [...viewer.scene.crosshairPos] as typeof viewer.scene.crosshairPos;
-    viewer.moveVolumeToBottom(next === 'current' ? volumes.current : volumes.prior);
-    viewer.setOpacity(viewer.volumes.indexOf(volumes.current), next === 'current' ? 1 : 0);
-    viewer.setOpacity(viewer.volumes.indexOf(volumes.prior), next === 'prior' ? 1 : 0);
+    const background = next === 'prior' ? volumes.prior : volumes.current;
+    if (viewer.volumes[0] !== background) viewer.moveVolumeToBottom(background);
+    viewer.setOpacity(viewer.volumes.indexOf(volumes.current), next === 'prior' ? 0 : 1);
+    const priorOpacity = next === 'blend' ? blend : Number(next === 'prior');
+    viewer.setOpacity(viewer.volumes.indexOf(volumes.prior), priorOpacity);
     if (volumes.mask) viewer.setOpacity(viewer.volumes.indexOf(volumes.mask), next === 'current' ? 0.5 : 0);
     viewer.scene.crosshairPos = crosshair;
     viewer.drawScene();
@@ -216,7 +219,8 @@ export function Slices({
   return (
     <section ref={section} aria-label={`${modality} cross-sections`}>
       <h2>{localMri ? 'Local MRI' : modality} cross-sections</h2>
-      {localMri && <p>{timepoint === 'prior' ? localMri.prior?.name : localMri.scan.name}</p>}
+      {localMri && timepoint !== 'blend' && <p>{timepoint === 'prior' ? localMri.prior?.name : localMri.scan.name}</p>}
+      {localMri && timepoint === 'blend' && <p>Current: {localMri.scan.name} · Prior: {localMri.prior?.name}</p>}
       {focus && <p>{localMri ? 'Opened at the exported finding.' : 'Opened from the tapped brain surface.'}</p>}
       {status && <p role="status">{status}</p>}
       {localMaskStatus && timepoint === 'current' && <p role="status">{localMaskStatus}</p>}
@@ -225,6 +229,21 @@ export function Slices({
         <div className="actions" role="group" aria-label="MRI scan timepoint">
           <button aria-pressed={timepoint === 'current'} onClick={() => showTimepoint('current')}>Current MRI</button>
           <button aria-pressed={timepoint === 'prior'} onClick={() => showTimepoint('prior')}>Prior MRI</button>
+          <button aria-pressed={timepoint === 'blend'} onClick={() => showTimepoint('blend')}>Blend scans</button>
+        </div>
+      )}
+      {timepoint === 'blend' && (
+        <div className="mri-blend">
+          <label>
+            Prior visibility {Math.round(priorBlend * 100)}%
+            <input type="range" min="0" max="100" value={Math.round(priorBlend * 100)}
+              onChange={(event) => {
+                const blend = event.currentTarget.valueAsNumber / 100;
+                setPriorBlend(blend);
+                showTimepoint('blend', blend);
+              }} />
+          </label>
+          <p>Fade between scans to check alignment at anatomical landmarks.</p>
         </div>
       )}
       {!localMri && !ctSource && ready && (
