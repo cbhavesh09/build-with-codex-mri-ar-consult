@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { Matrix4, Vector3 } from 'three';
+import { NVImage } from '@niivue/niivue';
 import { createCoordinateMap, type Affine, type Point3 } from '../src/coordinates.ts';
 import { buildPredictionSurface } from '../src/prediction-surface.ts';
 import { createRegionLookup } from '../src/regions.ts';
@@ -48,6 +49,14 @@ test('bundled synthetic CT files pass the same checks as local CT exports', asyn
   assert.equal(header.readInt16LE(42), 64);
 });
 
+test('bundled real CT matches its public derivative manifest', async () => {
+  const source = new URL('../public/cases/head-ct/', import.meta.url);
+  const file = (name: string) => new File([readFileSync(new URL(name, source))], name);
+  const map = await readLocalCt(file('scan.nii.gz'), file('skull.glb'), file('ct-case.json'));
+  const point: Point3 = [0, 0, 100];
+  assert.deepEqual(map.toScan(map.toMesh(point)).map(Math.round), point);
+});
+
 const bundle = new URL('../public/cases/ucsf-0004/', import.meta.url);
 const reference = new URL('../public/reference/mni152/', import.meta.url);
 
@@ -63,6 +72,16 @@ function readNifti(name: string) {
     sform: Array.from({ length: 12 }, (_, index) => data.readFloatLE(280 + index * 4)),
   };
 }
+
+test('bundled research prediction aligns with the public MRI in the viewer grid', async () => {
+  const load = (name: string) => NVImage.loadFromFile({
+    file: new File([readFileSync(new URL(name, bundle))], name),
+  });
+  const [scan, prediction] = await Promise.all([load('scan.nii.gz'), load('prediction.nii.gz')]);
+  assert.deepEqual(prediction.dimsRAS, scan.dimsRAS);
+  assert.deepEqual(Array.from(prediction.matRAS!, (value) => value + 0), Array.from(scan.matRAS!, (value) => value + 0));
+  assert.equal(prediction.img2RAS().reduce((count, value) => count + Number(value > 0), 0), 35592);
+});
 
 test('published MRI and segmentation agree on the finding location', () => {
   const scan = readNifti('scan.nii.gz');

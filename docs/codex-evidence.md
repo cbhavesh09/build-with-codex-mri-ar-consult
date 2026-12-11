@@ -209,3 +209,9 @@
 - [Codex evidence pack](https://github.com/cbhavesh09/build-with-codex-mri-ar-consult/blob/main/docs/codex-evidence.md)
 - [Live viewer](https://cbhavesh09.github.io/build-with-codex-mri-ar-consult/) and [setup instructions](../README.md#run-locally)
 - The form requires the entrant's name, email, registered Codex account email, workshop date of 2 December 2026, project title, and the links above. [Challenge instructions](https://www.geeksforgeeks.org/build-with-codex-access-code) · [Submission form](https://docs.google.com/forms/d/e/1FAIpQLScmhNGybHj5MBDIqfYy_u_bZWBR7xec9_VbiInaSVbRYESVjg/viewform)
+
+## Judge-ready samples and walkthrough
+
+- The entrant confirmed that all three scan planes worked in AR on the Redmi Note 9 Pro for the MRI and synthetic CT.
+- Codex verified the original public CT file against Zenodo's published MD5 and the derived assets against their case manifest. After the entrant explicitly approved publication, a new review allowed staging the cropped CT, its skull mesh, and the segmentation-only research prediction for the existing public MRI. [CT source and license](https://zenodo.org/records/3374839) · [MRI source](https://www.cancerimagingarchive.net/collection/ucsf-pdgm/) · [MONAI bundle license](https://huggingface.co/MONAI/brats_mri_segmentation/blob/370f7f9d062745fbac445e7fe6d6616d35df04ec/LICENSE).
+- Codex added an on-demand CT sample library, used the existing overlay pipeline to make the MRI comparison available without an upload, and built a skippable and replayable walkthrough. Model and reasoning effort are unknown. [Walkthrough](../src/walkthrough.tsx) · [Case checks](../tests/mri-case.test.ts).

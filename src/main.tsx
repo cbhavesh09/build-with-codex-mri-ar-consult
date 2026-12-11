@@ -13,6 +13,7 @@ import { explainRegion } from './narration-text';
 import type { Point3 } from './coordinates';
 import { ArAxial } from './ar-axial';
 import { CtSample } from './ct-sample';
+import { Walkthrough } from './walkthrough';
 import { Consultation } from './consultation';
 import { ConsultationSummary } from './consultation-summary';
 import { readBookmark, saveBookmark } from './bookmark';
@@ -267,11 +268,21 @@ function App() {
 
   return (
     <main className={summaryOpen ? 'print-summary' : undefined}>
-      <header>
+      <nav className="topbar" aria-label="Viewer navigation">
+        <a className="brand" href="#viewer"><span aria-hidden="true">◈</span> Brain Scan Viewer</a>
+        <div className="topbar-actions">
+          <a href="#samples">CT samples</a>
+          <Walkthrough />
+        </div>
+      </nav>
+      <header className="viewer-intro" id="viewer">
+        <span className="case-label">MRI · UCSF-PDGM-0004</span>
         <h1>Brain Scan Viewer</h1>
-        <p>Annotated MRI case UCSF-PDGM-0004</p>
+        <p>Explore the 3D brain, trace a finding to its original MRI slices, or place it on a tabletop in AR.</p>
       </header>
-      <canvas ref={canvas} aria-label="Interactive 3D model with a finding marker" />
+      <section className="viewer-stage" aria-label="MRI model">
+        <canvas ref={canvas} aria-label="Interactive 3D model with a finding marker" />
+      </section>
       <div ref={arOverlay} className="ar-overlay">
         {(arState === 'placed' || arState === 'selected') && (
           <div className="ar-gesture" aria-hidden="true" onPointerDown={startSwipe}
@@ -402,7 +413,13 @@ function App() {
           }} />
       )}
       <p>Source annotation and MRI from <a href="https://doi.org/10.7937/tcia.bdgf-8v37">UCSF-PDGM via The Cancer Imaging Archive</a> (CC BY 4.0).</p>
-      <CtSample />
+      <section className="sample-library" id="samples" aria-labelledby="sample-heading">
+        <h2 id="sample-heading">CT sample library</h2>
+        <div className="sample-grid">
+          <CtSample real />
+          <CtSample />
+        </div>
+      </section>
       <details className="local-scan-tools">
       <summary>Advanced local scan tools</summary>
       <LocalMri />

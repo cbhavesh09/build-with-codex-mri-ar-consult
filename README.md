@@ -8,7 +8,9 @@ Explore one annotated brain MRI in interactive 3D, on the original slices, or in
 2. Turn on **Consultation mode** to see the plain-language transcript and select **Read aloud**.
 3. Try **Compare reference brain** for anatomy context. Use **Show inside** to switch between the outer surface and a view that reveals the supplied tumor annotation.
 4. On a supported Android phone, select **View in AR**, place the model, swipe to rotate, and tap the yellow marker. Switch among the three MRI planes while the model stays placed.
-5. Choose **Open head CT demo** to explore the synthetic skull and its linked CT slices in 3D or AR.
+5. Under **CT sample library**, open the real head CT or synthetic CT to explore the skull and its linked slices in 3D or AR.
+
+**Quick guide** walks through the main controls and can be skipped at any step. In the MRI slice panel, **Try bundled AI prediction** opens a precomputed research mask for the included case. Visitors can switch between it and the original annotation in slices, 3D, and AR.
 
 Use **Consultation summary** after opening the finding to review the sample source, active overlay, and any selected atlas region. **Print or save PDF** opens the browser's print dialog. The viewer does not upload or store the summary.
 
@@ -83,7 +85,7 @@ python -m pip install monai==1.6.2 nibabel==5.5.0 numpy==2.5.5
 python scripts/segment_mri_experiment.py case-input/brats-model.pt case-input/UCSF-PDGM-0004_T1c.nii.gz case-input/UCSF-PDGM-0004_T1.nii.gz case-input/UCSF-PDGM-0004_T2.nii.gz case-input/UCSF-PDGM-0004_FLAIR.nii.gz case-input/UCSF-PDGM-0004_tumor_segmentation.nii.gz case-input/mri-experiment --threads 6
 ```
 
-The CPU run produced `prediction.nii.gz` and `metrics.json`. On this single case, whole-tumor Dice was **0.911** against the supplied reference, with 35,592 predicted voxels, 41,919 reference voxels, and 35,297 overlapping voxels. Inference took 63.5 seconds with a 128 × 128 × 96 sliding window. The result is a feasibility check on one known annotated case. The public MRI viewer uses the supplied annotation.
+The CPU run produced `prediction.nii.gz` and `metrics.json`. On this single case, whole-tumor Dice was **0.911** against the supplied reference, with 35,592 predicted voxels, 41,919 reference voxels, and 35,297 overlapping voxels. Inference took 63.5 seconds with a 128 × 128 × 96 sliding window. The public viewer starts with the supplied annotation and includes this precomputed output for optional comparison. The model checkpoint remains external. See the [MONAI bundle license](https://huggingface.co/MONAI/brats_mri_segmentation/blob/370f7f9d062745fbac445e7fe6d6616d35df04ec/LICENSE).
 
 The same configuration on UCSF-PDGM-0005 produced **0.809** Dice in 62.9 seconds, with 20,047 predicted voxels, 28,419 reference voxels, and 19,599 overlapping voxels. These two cases show that the pipeline runs and that overlap varies by case. They do not establish clinical performance.
 
@@ -106,7 +108,7 @@ Use the app's HTTPS URL in Chrome with Google Play Services for AR installed and
 
 On phones with the AR overlay, tap the brain surface or yellow marker to see the axial slice from the bundled MRI while the brain stays on the table. Use **Axi**, **Cor**, and **Sag** to switch among the axial, coronal, and sagittal views at the same crosshair. Tap a different spot to update the preview, or close it with **×**.
 
-Choose **Open head CT demo** to try the same workflow with a generated CT phantom. Tap the skull in 3D to jump to its CT slices, or tap it in AR to see the scan planes with the model still placed. The phantom comes from [the synthetic generator](scripts/prepare_synthetic_head.py). **Advanced local scan tools** contains optional MRI and CT imports.
+In **CT sample library**, choose **Open real head CT** or **Open synthetic CT**. Tap the skull in 3D to jump to its CT slices, or tap it in AR to see the scan planes with the model still placed. The phantom comes from [the synthetic generator](scripts/prepare_synthetic_head.py). **Advanced local scan tools** contains optional MRI and CT imports.
 
 The entrant verified placement lock and the marker-to-slices flow on a Redmi Note 9 Pro. The automated suite also checks the bundled scan and segmentation grids and confirms the finding lies inside the supplied mask.
 

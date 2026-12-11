@@ -175,12 +175,19 @@ export function Slices({
     onOverlayChange?.(source);
   }
 
-  async function openPrediction(file: File) {
+  async function openPrediction(input: File | 'bundled') {
     const viewer = readyViewer.current;
     if (!viewer || !finding || !toMesh || !onPrediction) return;
     setPredictionError('');
     setLoadingPrediction(true);
     try {
+      let file = input;
+      if (file === 'bundled') {
+        const response = await fetch(`${caseBase}prediction.nii.gz`);
+        if (!response.ok) throw new Error('Could not download the bundled prediction.');
+        file = new File([await response.arrayBuffer()], 'Bundled prediction.nii.gz');
+      }
+      if (readyViewer.current !== viewer) return;
       if (!/\.nii(\.gz)?$/i.test(file.name)) throw new Error('Choose the prediction NIfTI file.');
       const { NVImage } = await import('@niivue/niivue');
       const mask = await NVImage.loadFromFile({
@@ -246,24 +253,28 @@ export function Slices({
           <p>Fade between scans to check alignment at anatomical landmarks.</p>
         </div>
       )}
-      {import.meta.env.DEV && !localMri && !ctSource && ready && (
+      {!localMri && !ctSource && ready && (
         <fieldset className="overlay-controls">
           <legend>MRI overlay</legend>
-          <label>
+          <p>Compare the supplied annotation with a precomputed research result for this MRI.</p>
+          {!predictionName && <button disabled={loadingPrediction} onClick={() => void openPrediction('bundled')}>
+            Try bundled AI prediction
+          </button>}
+          {import.meta.env.DEV && <label>
             Open local AI prediction{' '}
             <input type="file" accept=".nii,.gz" disabled={loadingPrediction} onChange={(event) => {
               const file = event.currentTarget.files?.[0];
               if (file) void openPrediction(file);
               event.currentTarget.value = '';
             }} />
-          </label>
+          </label>}
           {predictionName && (
             <div className="actions" role="group" aria-label="Choose MRI overlay">
               <button aria-pressed={overlay === 'annotation'} onClick={() => switchOverlay('annotation')}>Original annotation</button>
               <button aria-pressed={overlay === 'prediction'} onClick={() => switchOverlay('prediction')}>AI prediction</button>
             </div>
           )}
-          <p role="status">{loadingPrediction ? 'Loading local prediction…' : `Showing ${overlay === 'annotation' ? 'the original annotation' : `the experimental AI prediction (${predictionName})`}.`}</p>
+          <p role="status">{loadingPrediction ? 'Preparing prediction overlay…' : `Showing ${overlay === 'annotation' ? 'the original annotation' : 'the precomputed research prediction'}.`}</p>
           {predictionError && <p role="alert">{predictionError}</p>}
           <p>This choice also changes the 3D surface and marker in the browser and in AR.</p>
         </fieldset>
