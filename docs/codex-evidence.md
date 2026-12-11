@@ -250,3 +250,8 @@
 
 - The entrant supplied screenshots showing that scan labels and controls became difficult to read after loading MRI or CT. Codex traced this to NiiVue applying black to its canvas parent and isolated it in a dedicated image frame. The surrounding controls keep their light theme, and slice orientation labels use a brighter color.
 - Codex styled native file selectors and added consistent action icons and a favicon. The Groq text paraphrased the public case description, so Codex replaced its UI with a guide to the scan planes and removed its Pages generation step. The research prediction remains available. Model and reasoning effort are unknown. [Slice viewer](../src/slices.tsx) · [Consultation](../src/consultation.tsx) · [Pages workflow](../.github/workflows/pages.yml).
+
+### Consultation narration
+
+- The entrant requested a voice with a calmer consultation delivery. Codex replaced the synthesized region and consultation clips with local Piper narration from the same demo text, using a measured rate and pauses. The public app plays the finished MP3s in Chrome without an installed voice or API. Model and reasoning effort are unknown. [Voice provenance](https://huggingface.co/rhasspy/piper-voices/blob/cf910fb/en/en_US/mike/medium/MODEL_CARD) · [Rendering script](../scripts/render_narration.py).
+- Codex rendered 104 clips, passed all 15 viewer tests, and verified start and stop playback of the new consultation audio in headless Chrome.

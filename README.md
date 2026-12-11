@@ -124,11 +124,14 @@ Select **View tapped region on MRI** to center the three crosshairs on the surfa
 
 The demo plays bundled English audio on a region tap, so it does not depend on an installed voice. **Read region** replays it when required by the browser. The overlap uses the supplied annotation even when the experimental AI prediction is selected. The on-screen transcript is always available.
 
-The clips were generated from the demo's fixed text with eSpeak NG via [Spellophone](https://spellophone.spellingcreator.org/guide/node) and encoded with FFmpeg. To regenerate with Node.js 24 and FFmpeg installed:
+The bundled English narrator uses Piper's Mike voice at a measured pace. The clips come from the demo's fixed text and play without device voices or an external service. The model card lists CC0 training data. To regenerate with Node.js 24, Python 3.12, and FFmpeg installed, run the following commands. [Pinned voice model card](https://huggingface.co/rhasspy/piper-voices/blob/cf910fb/en/en_US/mike/medium/MODEL_CARD) · [Piper package](https://pypi.org/project/piper-tts/1.9.0/)
 
 ```sh
 mkdir -p case-input/speech-tools
-pnpm --dir case-input/speech-tools add @spelling-creator/spellophone@0.2.1
+python -m pip install piper-tts==1.9.0
+voice_url=https://huggingface.co/rhasspy/piper-voices/resolve/cf910fb/en/en_US/mike/medium
+curl -fL "$voice_url/en_US-mike-medium.onnx" -o case-input/speech-tools/en_US-mike-medium.onnx
+curl -fL "$voice_url/en_US-mike-medium.onnx.json" -o case-input/speech-tools/en_US-mike-medium.onnx.json
 node scripts/prepare_narration.mjs
 ```
 

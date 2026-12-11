@@ -10,7 +10,7 @@ export function stopSpeech() {
 export function playNarration(clip: string, setStatus: (status: string) => void) {
   stopSpeech();
   setStatus('');
-  const audio = new Audio(`${caseBase}narration/${clip}.mp3`);
+  const audio = new Audio(`${caseBase}narration/${clip}.mp3?v=consultation-2`);
   current = audio;
   void audio.play().catch((error) => {
     if (current !== audio) return;
