@@ -27,7 +27,7 @@ export function Slices({
   focus?: Point3;
   selection?: number;
   ctSource?: string | File;
-  localMri?: { scan: File; mask?: File };
+  localMri?: { scan: File; mask?: File; prior?: File };
   toMesh?: (point: Point3) => Point3;
   onPrediction?: (surface: PredictionSurface) => void;
   onOverlayChange?: (source: 'annotation' | 'prediction') => void;
@@ -42,6 +42,10 @@ export function Slices({
   const modality = ctSource ? 'CT' : 'MRI';
   const [status, setStatus] = useState(`Loading ${modality} slices…`);
   const [localMaskStatus, setLocalMaskStatus] = useState('');
+  const localVolumes = useRef<{ current: NVImage; prior?: NVImage; mask?: NVImage }>(null);
+  const [priorStatus, setPriorStatus] = useState('');
+  const [canCompare, setCanCompare] = useState(false);
+  const [timepoint, setTimepoint] = useState<'current' | 'prior'>('current');
   const [ready, setReady] = useState(false);
   const [predictionName, setPredictionName] = useState('');
   const [overlay, setOverlay] = useState<'annotation' | 'prediction'>('annotation');
@@ -78,6 +82,8 @@ export function Slices({
         if (localMri) {
           const scan = viewer.volumes[0];
           if (!scan || (scan.nFrame4D ?? 1) > 1) throw new Error('Choose one three-dimensional MRI volume.');
+          const volumes: NonNullable<typeof localVolumes.current> = { current: scan };
+          localVolumes.current = volumes;
           if (localMri.mask) {
             try {
               const mask = await NVImage.loadFromFile({
@@ -88,10 +94,26 @@ export function Slices({
                 setLocalMaskStatus('The annotation must match the MRI grid and orientation. The scan is open by itself.');
               } else {
                 viewer.addVolume(mask);
+                volumes.mask = mask;
                 setLocalMaskStatus('Local annotation shown.');
               }
             } catch {
               if (!cancelled) setLocalMaskStatus('Could not open the annotation. The scan is open by itself.');
+            }
+          }
+          if (localMri.prior) {
+            try {
+              const prior = await NVImage.loadFromFile({ file: localMri.prior, opacity: 0 });
+              if (cancelled) return;
+              if ((prior.nFrame4D ?? 1) > 1 || !sharesGrid(scan, prior)) {
+                setPriorStatus('The prior scan must share the current MRI grid. The current scan is open by itself.');
+              } else {
+                viewer.addVolume(prior);
+                volumes.prior = prior;
+                setCanCompare(true);
+              }
+            } catch {
+              if (!cancelled) setPriorStatus('Could not open the prior MRI. The current scan is open by itself.');
             }
           }
         }
@@ -123,6 +145,20 @@ export function Slices({
     if (readyViewer.current && point) centerFinding(readyViewer.current, point);
     if (focus) section.current?.scrollIntoView({ block: 'start' });
   }, [finding, focus, selection]);
+
+  function showTimepoint(next: 'current' | 'prior') {
+    const viewer = readyViewer.current;
+    const volumes = localVolumes.current;
+    if (!viewer || !volumes?.prior) return;
+    const crosshair = [...viewer.scene.crosshairPos] as typeof viewer.scene.crosshairPos;
+    viewer.moveVolumeToBottom(next === 'current' ? volumes.current : volumes.prior);
+    viewer.setOpacity(viewer.volumes.indexOf(volumes.current), next === 'current' ? 1 : 0);
+    viewer.setOpacity(viewer.volumes.indexOf(volumes.prior), next === 'prior' ? 1 : 0);
+    if (volumes.mask) viewer.setOpacity(viewer.volumes.indexOf(volumes.mask), next === 'current' ? 0.5 : 0);
+    viewer.scene.crosshairPos = crosshair;
+    viewer.drawScene();
+    setTimepoint(next);
+  }
 
   function switchOverlay(source: 'annotation' | 'prediction') {
     const viewer = readyViewer.current;
@@ -180,10 +216,17 @@ export function Slices({
   return (
     <section ref={section} aria-label={`${modality} cross-sections`}>
       <h2>{localMri ? 'Local MRI' : modality} cross-sections</h2>
-      {localMri && <p>{localMri.scan.name}</p>}
+      {localMri && <p>{timepoint === 'prior' ? localMri.prior?.name : localMri.scan.name}</p>}
       {focus && <p>{localMri ? 'Opened at the exported finding.' : 'Opened from the tapped brain surface.'}</p>}
       {status && <p role="status">{status}</p>}
-      {localMaskStatus && <p role="status">{localMaskStatus}</p>}
+      {localMaskStatus && timepoint === 'current' && <p role="status">{localMaskStatus}</p>}
+      {priorStatus && <p role="status">{priorStatus}</p>}
+      {canCompare && ready && (
+        <div className="actions" role="group" aria-label="MRI scan timepoint">
+          <button aria-pressed={timepoint === 'current'} onClick={() => showTimepoint('current')}>Current MRI</button>
+          <button aria-pressed={timepoint === 'prior'} onClick={() => showTimepoint('prior')}>Prior MRI</button>
+        </div>
+      )}
       {!localMri && !ctSource && ready && (
         <fieldset className="overlay-controls">
           <legend>MRI overlay</legend>

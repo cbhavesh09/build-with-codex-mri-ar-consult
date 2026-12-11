@@ -163,3 +163,11 @@
 - Deployment verification. GitHub Actions received the masked repository secret, but Google rejected generation with HTTP 403. The [diagnostic build](https://github.com/cbhavesh09/build-with-codex-mri-ar-consult/actions/runs/48624286866) published the built-in fallback. The browser has no key input. The deployment logs report the HTTP status and only allowlisted reason codes.
 - Provider change. The entrant reported that Google required a paid plan. Codex moved the deployment-only request to Groq's GPT-OSS 20B and checked the fixed-text request shape with a mock response. The build uses low model reasoning effort for a short paraphrase. Codex model and reasoning effort are unknown. The public viewer still uses the built-in explanation until Groq generation succeeds. [Groq setup](../README.md#groq-explanation-for-the-demo).
 - Live Groq verification. After the entrant configured the repository secret, Codex dispatched [run 48714968338](https://github.com/cbhavesh09/build-with-codex-mri-ar-consult/actions/runs/48714968338) and verified that the public explanation identifies Groq and GPT-OSS 20B and contains generated text. The public Consultation bundle contains the Groq explanation control and no provider request or key prompt.
+- The entrant confirmed on a Redmi Note 9 Pro that Consultation mode displays the Groq explanation without asking for a key.
+
+### Local follow-up scan comparison
+
+- Task. Let the user switch between a current and a prior MRI at the same crosshair position.
+- Capability and fit. Codex reused NiiVue's grid check and volume stack so both scans stay local and share the same viewport. The comparison requires prealigned files. The optional annotation appears only on the current scan.
+- Model and reasoning effort. Unknown.
+- Evidence. [Local MRI walkthrough](../README.md#open-an-mri-locally) and [slice viewer](../src/slices.tsx). Runtime testing on the Redmi is pending.

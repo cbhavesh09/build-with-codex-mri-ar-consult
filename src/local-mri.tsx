@@ -5,7 +5,7 @@ import { LocalCaseSurface } from './local-case-surface';
 import type { LocalCaseFiles } from './local-case';
 import type { Point3 } from './coordinates';
 
-type LocalMriFiles = { scan: File; mask?: File; brain?: File; finding?: File; linked?: LocalCaseFiles };
+type LocalMriFiles = { scan: File; prior?: File; mask?: File; brain?: File; finding?: File; linked?: LocalCaseFiles };
 
 export function LocalMri() {
   const [files, setFiles] = useState<LocalMriFiles>();
@@ -19,6 +19,7 @@ export function LocalMri() {
     const data = new FormData(event.currentTarget);
     const scan = data.get('scan');
     const mask = data.get('annotation');
+    const priorInput = data.get('prior');
     const brainInput = data.get('brain');
     const findingInput = data.get('finding');
     const manifestInput = data.get('manifest');
@@ -27,6 +28,11 @@ export function LocalMri() {
       return;
     }
     const annotation = mask instanceof File && mask.size ? mask : undefined;
+    const prior = priorInput instanceof File && priorInput.size ? priorInput : undefined;
+    if (prior && !/\.nii(\.gz)?$/i.test(prior.name)) {
+      setError('Choose a prior MRI in .nii or .nii.gz format.');
+      return;
+    }
     if (annotation && !/\.nii(\.gz)?$/i.test(annotation.name)) {
       setError('Choose a NIfTI annotation or leave the annotation field empty.');
       return;
@@ -51,7 +57,7 @@ export function LocalMri() {
       : undefined;
     setError('');
     setFocus(undefined);
-    setFiles({ scan, mask: annotation, brain, finding, linked });
+    setFiles({ scan, prior, mask: annotation, brain, finding, linked });
     setRevision((value) => value + 1);
   }
 
@@ -64,6 +70,11 @@ export function LocalMri() {
           <label>MRI volume <input name="scan" type="file" accept=".nii,.gz" required /></label>
           <label>Annotation (optional) <input name="annotation" type="file" accept=".nii,.gz" /></label>
         </div>
+        <details>
+          <summary>Compare with a prior MRI</summary>
+          <p>Choose a prior scan already aligned and resampled to the current scan’s grid.</p>
+          <label>Prior MRI <input name="prior" type="file" accept=".nii,.gz" /></label>
+        </details>
         <details>
           <summary>Add 3D surfaces from the same export</summary>
           <div className="actions">

@@ -39,6 +39,8 @@ In **Local MRI viewer**, select the exported scan and mask. Expand **Add 3D surf
 
 The local export was exercised with two [UCSF-PDGM](https://www.cancerimagingarchive.net/collection/ucsf-pdgm/) cases, 0004 and 0005. The second case can be reproduced with the T1c volume and tumor mask from the [pinned per-case mirror](https://huggingface.co/datasets/MedOtter/UCSF-PDGM/tree/e9372219cf1cd2fdd52260cd45f7514b4aa7638e/UCSF-PDGM-0005). The deployed sample continues to be case 0004.
 
+To compare a follow-up scan, add an already aligned **Prior MRI** under **Compare with a prior MRI** before opening the pair. Switch between **Current MRI** and **Prior MRI** to keep the same crosshair in all three planes. The supplied local annotation is shown on the current scan. The app checks the grids and does not perform registration or measure change.
+
 ## Groq explanation for the demo
 
 When configured, **Consultation mode** includes an AI explanation for the original demo annotation. The Pages build calls Groq once with fixed public text and publishes the result. Visitors need no key. The built-in explanation works without external API access.
