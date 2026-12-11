@@ -18,6 +18,8 @@ The demo uses a publicly licensed MRI with an existing tumor annotation and a ge
 
 ## Import CT locally
 
+To try the upload workflow, open **Advanced local scan tools → Download practice files** in the live demo. The download cards show which file goes in each picker. Choose the scan, skull, and manifest from the same CT card for linked slices and AR.
+
 Start with a complete conventional single-frame CT DICOM series. At present the importer expects parallel slices on a regular grid and uncompressed pixel data with linear Hounsfield-unit conversion. It rejects mixed geometry, gaps, and in-plane shifts. For folders with multiple series, use the series UID shown by the importer.
 
 ```sh
@@ -29,6 +31,8 @@ python -m unittest discover -s tests -p 'test_import_ct.py'
 Under **CT viewer**, choose **Open local CT (.nii.gz)** and select the converted volume. The browser uses a local file URL. It also includes a synthetic CT phantom generated from the DICOM test fixture.
 
 ## Open an MRI locally
+
+The **Annotated MRI** download card provides the public sample volume, mask, both surfaces, and checksummed manifest. The optional simulated prior is a smoothed, intensity-adjusted copy of that same MRI on the same grid. Use it to try the blend control.
 
 Under **Local MRI viewer**, choose a 3D NIfTI volume in `.nii` or `.nii.gz` format and select **Open local MRI**. An optional NIfTI annotation must match the scan dimensions and orientation. A mismatch leaves the scan open without the annotation.
 

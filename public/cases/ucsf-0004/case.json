@@ -39,5 +39,11 @@
     0.0,
     0.0,
     1.0
-  ]
+  ],
+  "sha256": {
+    "scan.nii.gz": "398e7a6ec44e795aaf717fbf0fee6b3a11a671c5bc944c13a308ccaf02419176",
+    "mask.nii.gz": "54e51eb6ae60d8985ed5379a4267438017e2682255418833fac1b704813b483e",
+    "brain.glb": "149d730f6466ada206c29ad61074284c55465d1b87710c63c86b8c4f167f92d2",
+    "tumor.glb": "d00ea8f44e4bdcc4d8c829a910ccd6fc2c078dec0cf5bb95af2adba15b7a2042"
+  }
 }

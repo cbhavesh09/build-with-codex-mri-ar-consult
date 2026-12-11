@@ -191,6 +191,10 @@ button[aria-pressed="true"] { background: #fbe2ac; color: #452d06; border-color:
 .local-scan-tools summary { cursor: pointer; font-weight: 650; }
 .local-scan-tools[open] > section { margin-top: 1rem; }
 .local-scan-tools form > details { margin-top: .8rem; }
+.advanced-downloads h2 { margin-bottom: .35rem; }
+.advanced-downloads dl { display: grid; gap: .65rem; margin-bottom: 0; }
+.advanced-downloads dt { font-size: .85rem; color: var(--muted); }
+.advanced-downloads dd { margin: .12rem 0 0; overflow-wrap: anywhere; }
 .file-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .75rem; margin-block: .8rem; }
 .file-fields label { display: grid; align-content: start; gap: .35rem; min-width: 0; font-size: .9rem; font-weight: 650; }
 input[type="file"] {

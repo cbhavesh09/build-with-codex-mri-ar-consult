@@ -77,6 +77,20 @@ test('bundled real CT matches its public derivative manifest', async () => {
 const bundle = new URL('../public/cases/ucsf-0004/', import.meta.url);
 const reference = new URL('../public/reference/mni152/', import.meta.url);
 
+test('downloadable MRI verifies in the local case importer and its simulated prior shares the scan grid', async () => {
+  const file = (name: string) => new File([readFileSync(new URL(name, bundle))], name);
+  const imported = await readLocalCase({
+    scan: file('scan.nii.gz'), mask: file('mask.nii.gz'), brain: file('brain.glb'),
+    finding: file('tumor.glb'), manifest: file('case.json'),
+  });
+  assert.equal(imported.finding.length, 3);
+  const scan = readNifti('scan.nii.gz');
+  const prior = readNifti('prior-demo.nii.gz');
+  assert.deepEqual(prior.dimensions, scan.dimensions);
+  assert.deepEqual(prior.sform.map((value) => value + 0), scan.sform.map((value) => value + 0));
+  assert.ok(!prior.data.equals(scan.data));
+});
+
 function readNifti(name: string) {
   const data = gunzipSync(readFileSync(new URL(name, bundle)));
   assert.equal(data.readInt32LE(0), 348, 'expected a little-endian NIfTI-1 header');

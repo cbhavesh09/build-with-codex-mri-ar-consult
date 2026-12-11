@@ -255,3 +255,8 @@
 
 - The entrant requested a voice with a calmer consultation delivery. Codex replaced the synthesized region and consultation clips with local Piper narration from the same demo text, using a measured rate and pauses. The public app plays the finished MP3s in Chrome without an installed voice or API. Model and reasoning effort are unknown. [Voice provenance](https://huggingface.co/rhasspy/piper-voices/blob/cf910fb/en/en_US/mike/medium/MODEL_CARD) · [Rendering script](../scripts/render_narration.py).
 - Codex rendered 104 clips, passed all 15 viewer tests, and verified start and stop playback of the new consultation audio in headless Chrome.
+
+### Practice downloads for advanced scan tools
+
+- Codex mapped the existing public MRI and CT assets to the file pickers and added a checksummed MRI manifest for linked AR. A simulated prior on the same MRI grid demonstrates blending. It uses a smoothed, intensity-adjusted copy of the published sample. Model and reasoning effort are unknown. [Download cards](../src/advanced-downloads.tsx) · [Local setup](../README.md#open-an-mri-locally) · [Case tests](../tests/mri-case.test.ts).
+- All 16 viewer tests passed. Headless Chrome verified the direct section link, all 12 downloads, the full MRI import, the prior blend control, and the linked synthetic CT import.

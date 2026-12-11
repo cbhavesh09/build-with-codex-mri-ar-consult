@@ -15,12 +15,23 @@ import { ArAxial } from './ar-axial';
 import { CtSample } from './ct-sample';
 import { Walkthrough } from './walkthrough';
 import { Icon } from './icon';
+import { AdvancedDownloads } from './advanced-downloads';
 import { Consultation } from './consultation';
 import { ConsultationSummary } from './consultation-summary';
 import { readBookmark, saveBookmark } from './bookmark';
 import './style.css';
 
 function App() {
+  const localTools = useRef<HTMLDetailsElement>(null);
+
+  useEffect(() => {
+    if (window.location.hash !== '#sample-downloads' || !localTools.current) return;
+    localTools.current.open = true;
+    const frame = requestAnimationFrame(() => {
+      document.getElementById('sample-downloads')?.scrollIntoView({ block: 'start' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
   const canvas = useRef<HTMLCanvasElement>(null);
   const arOverlay = useRef<HTMLDivElement>(null);
   const swipe = useRef<{ id: number; x: number; y: number; dragging: boolean }>(null);
@@ -496,8 +507,9 @@ function App() {
           <CtSample />
         </div>
       </section>
-      <details className="local-scan-tools">
+      <details ref={localTools} className="local-scan-tools">
         <summary>Advanced local scan tools</summary>
+        <AdvancedDownloads />
         <LocalMri />
         <section aria-labelledby="ct-heading">
           <h2 id="ct-heading">CT viewer</h2>
