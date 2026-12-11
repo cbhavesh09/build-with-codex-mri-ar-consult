@@ -31,6 +31,21 @@ a { color: #a5e6dc; }
 }
 .ar-panel p { margin: 0; }
 .ar-panel button { pointer-events: auto; }
+.ar-axial {
+  position: absolute;
+  top: max(.75rem, env(safe-area-inset-top));
+  right: .75rem;
+  width: min(38vw, 12rem, 33dvh);
+  padding: .5rem;
+  border-radius: .65rem;
+  background: #101721f0;
+}
+.ar-axial-heading, .ar-axial-sides { display: flex; justify-content: space-between; align-items: center; }
+.ar-axial button { pointer-events: auto; padding: .3rem .65rem; }
+.ar-axial canvas { width: 100%; height: auto; min-height: 0; border-radius: .25rem; }
+.ar-axial canvas[hidden] { display: none; }
+.ar-axial p { margin: .25rem 0; }
+.local-scan-tools summary { cursor: pointer; }
 .ar-section { display: flex; align-items: center; gap: .5rem; margin-top: .5rem; }
 .ar-section input { pointer-events: auto; flex: 1; min-width: 0; }
 .consultation-summary {

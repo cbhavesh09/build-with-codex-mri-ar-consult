@@ -11,6 +11,7 @@ import { loadRegions } from './regions';
 import { playNarration, stopSpeech } from './speech';
 import { explainRegion } from './narration-text';
 import type { Point3 } from './coordinates';
+import { ArAxial } from './ar-axial';
 import { Consultation } from './consultation';
 import { ConsultationSummary } from './consultation-summary';
 import { readBookmark, saveBookmark } from './bookmark';
@@ -26,6 +27,7 @@ function App() {
   const [regionExplanation, setRegionExplanation] = useState('');
   const [regionClip, setRegionClip] = useState('');
   const [regionPoint, setRegionPoint] = useState<Point3>();
+  const [arAxialPoint, setArAxialPoint] = useState<Point3>();
   const [slicePoint, setSlicePoint] = useState<Point3>();
   const [regionSpeechStatus, setRegionSpeechStatus] = useState('');
   const viewer = useRef<ReturnType<typeof createViewer>>(null);
@@ -93,7 +95,8 @@ function App() {
     ]).then(([data]) => {
       if (signal.aborted) return;
       viewer.current = createViewer(
-        canvas.current!, setStatus, () => {
+        canvas.current!, setStatus, (point) => {
+          setArAxialPoint(data.coordinates.toScan(point));
           stopSpeech();
           setRegion('');
           setRegionExplanation('');
@@ -106,9 +109,14 @@ function App() {
         anatomy, data.coordinates.toMesh(data.finding),
         arOverlay.current!, (state) => {
           setARState(state);
-          if (state === 'inactive') setARSection(undefined);
+          if (state === 'inactive') {
+            setARSection(undefined);
+            setArAxialPoint(undefined);
+          }
         }, reference, annotation, (point) => {
-          setRegionPoint(data.coordinates.toScan([point.x, point.y, point.z]));
+          const scanPoint = data.coordinates.toScan([point.x, point.y, point.z]);
+          setRegionPoint(scanPoint);
+          setArAxialPoint(scanPoint);
           setRegionExplanation('');
           setRegionClip('');
           setRegionSpeechStatus('');
@@ -170,6 +178,7 @@ function App() {
   }, [showInside]);
 
   async function startAR() {
+    setArAxialPoint(undefined);
     setStarting(true);
     try {
       await viewer.current?.startAR();
@@ -267,6 +276,9 @@ function App() {
           <div className="ar-gesture" aria-hidden="true" onPointerDown={startSwipe}
             onPointerMove={moveSwipe} onPointerUp={endSwipe} onLostPointerCapture={() => { swipe.current = null; }} />
         )}
+        {(arState === 'placed' || arState === 'selected') && arAxialPoint && (
+          <ArAxial point={arAxialPoint} onClose={() => setArAxialPoint(undefined)} />
+        )}
         {arState !== 'inactive' && (
           <section className="ar-panel">
             <p>{predictionVisible ? 'AI prediction' : 'Original annotation'}</p>
@@ -308,6 +320,7 @@ function App() {
                   </button>
                   <button onClick={() => {
                     changeARSection(undefined);
+                    setArAxialPoint(undefined);
                     viewer.current?.repositionAR();
                   }}>Reposition</button>
                 </>
@@ -388,6 +401,8 @@ function App() {
           }} />
       )}
       <p>Source annotation and MRI from <a href="https://doi.org/10.7937/tcia.bdgf-8v37">UCSF-PDGM via The Cancer Imaging Archive</a> (CC BY 4.0).</p>
+      <details className="local-scan-tools">
+      <summary>Advanced local scan tools</summary>
       <LocalMri />
       <section aria-labelledby="ct-heading">
         <h2 id="ct-heading">CT viewer</h2>
@@ -437,6 +452,7 @@ function App() {
         )}
         {ctSource && <Slices key={ctRevision} ctSource={ctSource} focus={ctFocus} selection={ctSelection} />}
       </section>
+      </details>
     </main>
   );
 }

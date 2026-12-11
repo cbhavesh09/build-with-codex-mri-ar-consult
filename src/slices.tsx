@@ -246,7 +246,7 @@ export function Slices({
           <p>Fade between scans to check alignment at anatomical landmarks.</p>
         </div>
       )}
-      {!localMri && !ctSource && ready && (
+      {import.meta.env.DEV && !localMri && !ctSource && ready && (
         <fieldset className="overlay-controls">
           <legend>MRI overlay</legend>
           <label>

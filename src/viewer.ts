@@ -6,7 +6,7 @@ import type { PredictionSurface } from './prediction-surface';
 export function createViewer(
   canvas: HTMLCanvasElement,
   setStatus: (status: string) => void,
-  selectFinding: () => void,
+  selectFinding: (point: Point3) => void,
   anatomy: THREE.Group,
   markerPosition: Point3 | undefined,
   overlay: HTMLElement,
@@ -145,7 +145,7 @@ export function createViewer(
       1 - (event.clientY - bounds.top) / bounds.height * 2,
     );
     ray.setFromCamera(pointer, camera);
-    if (pickMarker()) selectFinding();
+    if (pickMarker()) selectFinding(marker.position.toArray());
     else pickRegion();
   }
   canvas.addEventListener('pointerdown', startClick);
@@ -168,7 +168,7 @@ export function createViewer(
   }
 
   function inspectInAR() {
-    selectFinding();
+    selectFinding(marker.position.toArray());
     if (hasOverlay) setARState('selected');
     else void session?.end().catch(() => {});
   }

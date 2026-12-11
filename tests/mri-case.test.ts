@@ -8,6 +8,18 @@ import { buildPredictionSurface } from '../src/prediction-surface.ts';
 import { createRegionLookup } from '../src/regions.ts';
 import { generateDemoExplanation } from '../scripts/demo-ai.ts';
 import { readLocalCase, readLocalCt } from '../src/local-case.ts';
+import { axialImage } from '../src/axial-image.ts';
+
+test('axial preview selects a scan plane and maps the crosshair to the displayed row', () => {
+  const values = [0, 0, 0, 0, 10, 20, 30, 40];
+  const affine = new Matrix4().makeScale(2, 3, 4).setPosition(8, 9, 10);
+  const { index, pixels, crosshair } = axialImage(values, [2, 2, 2], affine, [10, 12, 14], {
+    low: 0, high: 40, slope: 1, intercept: 0,
+  });
+  assert.equal(index, 1);
+  assert.deepEqual(crosshair, [1.5, 0.5]);
+  assert.deepEqual([pixels[0], pixels[4], pixels[8], pixels[12]], [191, 255, 64, 128]);
+});
 
 const bundle = new URL('../public/cases/ucsf-0004/', import.meta.url);
 const reference = new URL('../public/reference/mni152/', import.meta.url);

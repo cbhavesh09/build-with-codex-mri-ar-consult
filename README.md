@@ -86,7 +86,7 @@ The CPU run produced `prediction.nii.gz` and `metrics.json`. On this single case
 
 The same configuration on UCSF-PDGM-0005 produced **0.809** Dice in 62.9 seconds, with 20,047 predicted voxels, 28,419 reference voxels, and 19,599 overlapping voxels. These two cases show that the pipeline runs and that overlap varies by case. They do not establish clinical performance.
 
-To compare on a phone, copy `case-input/mri-experiment/prediction.nii.gz` to the phone's Downloads folder. Open the live demo, choose **Inspect annotated finding**, then choose **Open local AI prediction** and select the file. Switch between **Original annotation** and **AI prediction** in the slice panel. The crosshair stays in place when you switch. The selected surface and marker update in the 3D viewer and carry over into AR. Tap the marker to jump to a point inside the active mask. The prediction file and surface stay in the browser.
+To inspect the experiment, run the app in development mode with `npm run dev`, choose **Inspect annotated finding**, then choose **Open local AI prediction** and select the generated file. Switch between **Original annotation** and **AI prediction** in the slice panel. The crosshair stays in place when you switch. The selected surface and marker update in the 3D viewer and carry over into AR. The prediction file and surface stay in the browser.
 
 ## Run locally
 
@@ -102,6 +102,8 @@ Open the localhost URL printed by Vite. Drag to rotate and scroll or pinch to zo
 ## Redmi Note 9 Pro smoke test
 
 Use the app's HTTPS URL in Chrome with Google Play Services for AR installed and enabled. Select **View in AR**, allow camera access, aim at a table until the placement ring appears, and tap. Walk around the model and tap empty space to check that it stays put. Use **Reposition** to place it again. Tap the yellow marker and choose **View MRI slices** to return to the linked scan. On browsers without an AR overlay, tapping the marker returns directly to the scan.
+
+On phones with the AR overlay, tap the brain surface or yellow marker to see the corresponding axial slice from the bundled MRI while the brain stays on the table. The cyan crosshair marks the selected point. Tap a different spot to update the slice, or close the preview to clear it. The live demo opens with the bundled case ready to explore. **Advanced local scan tools** contains the optional MRI and CT imports.
 
 The entrant verified placement lock and the marker-to-slices flow on a Redmi Note 9 Pro. The automated suite also checks the bundled scan and segmentation grids and confirms the finding lies inside the supplied mask.
 

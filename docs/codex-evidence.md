@@ -187,4 +187,11 @@
 - Capability and fit. Codex reused the imported-MRI AR controls and made the finding marker optional for unannotated surfaces. The same local file works in the ordinary 3D view.
 - Model and reasoning effort. Unknown.
 - Evidence. [CT instructions](../README.md#real-head-ct-reconstruction) and [local AR viewer](../src/local-case-surface.tsx). The entrant verified CT tabletop placement, swipe rotation, and zoom on the Redmi Note 9 Pro.
-- Linked CT follow-up. Codex exported a checksummed CT manifest and reused surface ray picking and the inverse scan-to-mesh transform to center CT slices. [Exporter](../scripts/prepare_ct_surface.py) · [CT mapping and mismatch checks](../tests/mri-case.test.ts). Model and reasoning effort are unknown. Physical retest is pending.
+- Linked CT follow-up. Codex exported a checksummed CT manifest and reused surface ray picking and the inverse scan-to-mesh transform to center CT slices. The entrant confirmed on Redmi that tapping the CT skull in AR opens the correct slices. Model and reasoning effort are unknown. [Exporter](../scripts/prepare_ct_surface.py) · [CT mapping and mismatch checks](../tests/mri-case.test.ts).
+
+### Axial MRI preview in tabletop AR
+
+- Task. Keep the tabletop model visible while showing the axial image at the tapped point. Keep the public demo usable without setup files.
+- Capability and fit. Codex reused the WebXR DOM overlay, NiiVue's reoriented voxel grid, and the existing scan-to-mesh mapping. The preview uses the bundled MRI. The prediction picker is available in development builds, and local scan tools sit under a collapsed section.
+- Model and reasoning effort. Unknown.
+- Evidence. The production build and 11 tests passed. Decoding the bundled MRI mapped the finding to slice 108 in the display and produced a 240 × 240 image. The Redmi overlay retest is pending. [AR preview](../src/ar-axial.tsx) · [Axial coordinate test](../tests/mri-case.test.ts) · [Android test steps](../README.md#redmi-note-9-pro-smoke-test).
