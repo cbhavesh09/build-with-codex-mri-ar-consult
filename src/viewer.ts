@@ -14,7 +14,7 @@ export function createViewer(
   reference: THREE.Group,
   annotation: THREE.Group,
   inspectRegion: (point: THREE.Vector3) => void,
-  frameFromFront = false,
+  { frameFromFront = false, magnification = 1 }: { frameFromFront?: boolean; magnification?: number } = {},
 ) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
@@ -23,8 +23,6 @@ export function createViewer(
   // Table height and orientation already come from the hit-test pose.
   renderer.xr.setReferenceSpaceType('local');
   const scene = new THREE.Scene();
-  const background = new THREE.Color('#1b2a3c');
-  scene.background = background;
   const camera = new THREE.PerspectiveCamera(45, 1, 0.01, 20);
   camera.position.set(0.34, 0.26, 0.46);
   const controls = new OrbitControls(camera, canvas);
@@ -179,7 +177,8 @@ export function createViewer(
     if (renderer.xr.isPresenting) return;
     const { clientWidth, clientHeight } = canvas;
     camera.aspect = clientWidth / Math.max(clientHeight, 1);
-    camera.zoom = comparing ? Math.min(0.72, camera.aspect * 0.72) : 1;
+    const compareZoom = magnification > 1 ? 1.05 : 0.72;
+    camera.zoom = comparing ? Math.min(compareZoom, camera.aspect * compareZoom) : magnification;
     camera.updateProjectionMatrix();
     renderer.setSize(clientWidth, clientHeight, false);
   }
@@ -298,7 +297,6 @@ export function createViewer(
         placed = false;
         hasOverlay = false;
         setARState('inactive');
-        scene.background = background;
         controls.enabled = true;
         model.position.set(comparing ? -0.11 : 0, 0, 0);
         model.quaternion.identity();
@@ -333,7 +331,6 @@ export function createViewer(
         const viewerSpace = await active.requestReferenceSpace('viewer');
         source = await active.requestHitTestSource?.({ space: viewerSpace });
         if (!source) throw new Error('Hit testing unavailable');
-        scene.background = null;
         model.visible = false;
         reference.visible = false;
         caseDot.visible = false;

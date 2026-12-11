@@ -14,8 +14,8 @@ export function Consultation({ prediction = false }: { prediction?: boolean }) {
   }
 
   return (
-    <section aria-labelledby="consultation-heading">
-      <h2 id="consultation-heading">About this finding</h2>
+    <section className="consultation-panel" aria-labelledby="consultation-heading">
+      <h2 id="consultation-heading" tabIndex={-1}>About this finding</h2>
       <p>{explanation}</p>
       <div className="actions">
         <button onClick={readAloud}>Read aloud</button>

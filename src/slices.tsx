@@ -225,7 +225,7 @@ export function Slices({
   }
 
   return (
-    <section ref={section} aria-label={`${modality} cross-sections`}>
+    <section ref={section} className="scan-panel" aria-label={`${modality} cross-sections`}>
       <h2>{localMri ? 'Local MRI' : modality} cross-sections</h2>
       {localMri && timepoint !== 'blend' && <p>{timepoint === 'prior' ? localMri.prior?.name : localMri.scan.name}</p>}
       {localMri && timepoint === 'blend' && <p>Current: {localMri.scan.name} · Prior: {localMri.prior?.name}</p>}

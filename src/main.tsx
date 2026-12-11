@@ -24,6 +24,7 @@ function App() {
   const arOverlay = useRef<HTMLDivElement>(null);
   const swipe = useRef<{ id: number; x: number; y: number; dragging: boolean }>(null);
   const [arState, setARState] = useState<'inactive' | 'placing' | 'placed' | 'selected'>('inactive');
+  const arPhase = useRef<typeof arState>('inactive');
   const [arSection, setARSection] = useState<number>();
   const [region, setRegion] = useState('');
   const [regionExplanation, setRegionExplanation] = useState('');
@@ -107,9 +108,11 @@ function App() {
           setSlicePoint(undefined);
           setRegionSpeechStatus('');
           setSelection((value) => value + 1);
+          if (arPhase.current === 'inactive') revealPanel('mri-results');
         },
         anatomy, data.coordinates.toMesh(data.finding),
         arOverlay.current!, (state) => {
+          arPhase.current = state;
           setARState(state);
           if (state === 'inactive') {
             setARSection(undefined);
@@ -138,7 +141,7 @@ function App() {
           setRegionExplanation(explanation);
           setRegionClip(clip);
           playNarration(clip, setRegionSpeechStatus);
-        },
+        }, { magnification: 2.05 },
       );
       setMriCase(data);
       setStatus('Drag to rotate. Scroll or pinch to zoom.');
@@ -200,9 +203,24 @@ function App() {
     }
   }
 
-  function openSlices(point?: Point3) {
+  function revealPanel(id: string) {
+    requestAnimationFrame(() => {
+      const panel = document.getElementById(id);
+      panel?.focus({ preventScroll: true });
+      panel?.scrollIntoView({ block: 'start' });
+    });
+  }
+
+  function openSlices(point?: Point3, reveal = true) {
     setSlicePoint(point);
     setSelection((value) => value + 1);
+    if (reveal) revealPanel('mri-results');
+  }
+
+  function openPatientView() {
+    setConsultation(true);
+    openSlices(undefined, false);
+    revealPanel('consultation-heading');
   }
 
   function changeARSection(level?: number) {
@@ -269,20 +287,48 @@ function App() {
   return (
     <main className={summaryOpen ? 'print-summary' : undefined}>
       <nav className="topbar" aria-label="Viewer navigation">
-        <a className="brand" href="#viewer"><span aria-hidden="true">◈</span> Brain Scan Viewer</a>
+        <a className="brand" href="#overview"><span className="brand-mark" aria-hidden="true">+</span> BrainLens AR</a>
         <div className="topbar-actions">
-          <a href="#samples">CT samples</a>
+          <a href="#viewer">MRI viewer</a>
+          <a href="#samples">CT library</a>
           <Walkthrough />
         </div>
       </nav>
-      <header className="viewer-intro" id="viewer">
-        <span className="case-label">MRI · UCSF-PDGM-0004</span>
-        <h1>Brain Scan Viewer</h1>
-        <p>Explore the 3D brain, trace a finding to its original MRI slices, or place it on a tabletop in AR.</p>
-      </header>
-      <section className="viewer-stage" aria-label="MRI model">
-        <canvas ref={canvas} aria-label="Interactive 3D model with a finding marker" />
-      </section>
+      <div className="hero" id="overview">
+        <header className="viewer-intro">
+          <p className="eyebrow">MRI &amp; CT consultation viewer</p>
+          <h1>See what a<br className="wide-break" /> brain scan <em>shows.</em></h1>
+          <p>BrainLens AR helps clinicians explain scan findings and gives patients and caregivers a way to explore them. Follow a highlighted area from the 3D model to its scan slices, or place the model on a table in Android AR.</p>
+          <div className="actions hero-actions">
+            <a className="button-link" href="#viewer">Explore the MRI case <span aria-hidden="true">↘</span></a>
+            <a className="button-link secondary-button" href="#how-it-works">How it works</a>
+          </div>
+          <p className="hero-note">Built-in samples · No account or uploads needed</p>
+        </header>
+        <section className="viewer-stage" aria-label="Interactive MRI preview">
+          <div className="stage-top"><span>Interactive MRI</span><span>UCSF-PDGM-0004</span></div>
+          <canvas ref={canvas} aria-label="Interactive 3D model with a finding marker" />
+          <div className="stage-bottom">
+            <span><i className="marker-dot" aria-hidden="true" /> Finding marker</span>
+            <span>Drag to rotate · Pinch or scroll to zoom</span>
+          </div>
+          <div className="stage-actions" role="group" aria-label="3D model tools">
+            <button className="secondary-button" disabled={!referenceAvailable} aria-pressed={compare} onClick={() => {
+              viewer.current?.compareReference(!compare);
+              setCompare(!compare);
+            }}>Compare reference</button>
+            <button className="secondary-button" disabled={!mriCase} aria-pressed={showInside} onClick={() => setShowInside((visible) => !visible)}>Show inside</button>
+            <button className="secondary-button" aria-describedby="ar-requirements"
+              disabled={!mriCase || !supported || starting} onClick={() => void startAR()}>View in AR</button>
+          </div>
+          {region && <p className="stage-region" aria-live="polite">
+            {regionExplanation ? `Approximate region · ${region}` : region}
+          </p>}
+          {regionPoint && <button className="secondary-button stage-region-button" onClick={() => openSlices(regionPoint)}>
+            Open slices at this point
+          </button>}
+        </section>
+      </div>
       <div ref={arOverlay} className="ar-overlay">
         {(arState === 'placed' || arState === 'selected') && (
           <div className="ar-gesture" aria-hidden="true" onPointerDown={startSwipe}
@@ -342,136 +388,169 @@ function App() {
           </section>
         )}
       </div>
-      <div className="actions">
-        <button disabled={!mriCase || !supported || starting} onClick={() => void startAR()}>View in AR</button>
-        <button disabled={!referenceAvailable} aria-pressed={compare} onClick={() => {
-          viewer.current?.compareReference(!compare);
-          setCompare(!compare);
-        }}>Compare reference brain</button>
-        <button disabled={!mriCase} aria-pressed={showInside} onClick={() => setShowInside((visible) => !visible)}>
-          Show inside
-        </button>
-        <span>{supported ? 'Point at a table and tap to place.' : 'AR requires a compatible device and browser over HTTPS.'}</span>
-      </div>
-      <p role="status">{status}</p>
-      <p aria-live="polite">{regionExplanation ? `Approximate atlas region: ${region}` : region || 'Tap the brain surface to identify an approximate atlas region.'}</p>
-      {regionExplanation && (
-        <>
-          <p>{regionExplanation}</p>
-          <div className="actions">
-            <button onClick={() => playNarration(regionClip, setRegionSpeechStatus)}>Read region</button>
-            <button onClick={stopSpeech}>Stop reading</button>
+      <section className="workspace" id="viewer" aria-labelledby="workspace-heading">
+        <header className="section-heading">
+          <h2 id="workspace-heading">MRI viewer</h2>
+          <p>Review the original scan and its supplied tumor annotation.</p>
+        </header>
+        <div className="actions">
+          <button disabled={!mriCase} onClick={() => openSlices()}>Inspect annotated finding</button>
+          <button className="secondary-button" disabled={!mriCase} onClick={openPatientView}>Read the finding explanation</button>
+        </div>
+        <p className="control-note" id="ar-requirements">{supported ? 'In AR, point at a table and tap the placement ring.' : 'The 3D viewer works here. Tabletop AR requires a compatible Android phone.'}</p>
+        <div className="region-panel">
+          <p role="status">{status}</p>
+          <p aria-live="polite">{regionExplanation ? `Approximate atlas region: ${region}` : region || 'Tap the brain surface to identify an approximate atlas region.'}</p>
+          {regionExplanation && (
+            <>
+              <p>{regionExplanation}</p>
+              <div className="actions">
+                <button onClick={() => playNarration(regionClip, setRegionSpeechStatus)}>Read region</button>
+                <button onClick={stopSpeech}>Stop reading</button>
+              </div>
+            </>
+          )}
+          {regionSpeechStatus && <p role="status">{regionSpeechStatus}</p>}
+          {regionPoint && <button onClick={() => openSlices(regionPoint)}>View tapped region on MRI</button>}
+          {predictionVisible && <p>Showing the experimental AI prediction in 3D and AR.</p>}
+        </div>
+        {compare && (
+          <section aria-label="Comparison legend">
+            <ul className="comparison-legend">
+              <li><span className="swatch case-swatch" aria-hidden="true" /> MRI case</li>
+              <li><span className={`swatch ${predictionVisible ? 'prediction-swatch' : 'finding-swatch'}`} aria-hidden="true" />
+                {predictionVisible ? 'AI prediction' : 'Annotated tumor'}
+              </li>
+              <li><span className="swatch reference-swatch" aria-hidden="true" /> MNI152 reference</li>
+            </ul>
+            <p>Tap either brain to mark the corresponding point in both. The reference is aligned with a whole-brain affine fit, so fine anatomical boundaries may differ.</p>
+            <p><a href="https://www.templateflow.org/templates/MNI152NLin2009cSym/">Reference source</a>
+              {' · '}<a href={`${import.meta.env.BASE_URL}reference/mni152/LICENSE.txt`}>Reference license</a>
+            </p>
+          </section>
+        )}
+        <div className="actions">
+          <button className="secondary-button" disabled={!mriCase} onClick={restoreView}>Restore saved view</button>
+          {!!selection && <button onClick={saveView}>Save current view</button>}
+          {!!selection && (
+            <button aria-pressed={consultation} onClick={() => setConsultation(!consultation)}>
+              Consultation mode
+            </button>
+          )}
+          {!!selection && (
+            <button aria-expanded={summaryOpen} onClick={() => setSummaryOpen((open) => !open)}>
+              Consultation summary
+            </button>
+          )}
+        </div>
+        {bookmarkStatus && <p role="status">{bookmarkStatus}</p>}
+        {consultation && <Consultation prediction={predictionVisible} />}
+        {summaryOpen && (
+          <ConsultationSummary prediction={predictionVisible} region={regionExplanation ? region : undefined}
+            regionExplanation={regionExplanation} point={regionPoint} onClose={() => setSummaryOpen(false)} />
+        )}
+        {!!selection && mriCase && (
+          <div id="mri-results" tabIndex={-1}>
+            <Slices finding={mriCase.finding} focus={slicePoint} selection={selection} toMesh={mriCase.coordinates.toMesh}
+              onPrediction={(surface) => viewer.current?.setPrediction(surface)}
+              onOverlayChange={(source) => {
+                const isPrediction = source === 'prediction';
+                viewer.current?.showPrediction(isPrediction);
+                setPredictionVisible(isPrediction);
+              }} />
           </div>
-        </>
-      )}
-      {regionSpeechStatus && <p role="status">{regionSpeechStatus}</p>}
-      {regionPoint && <button onClick={() => openSlices(regionPoint)}>View tapped region on MRI</button>}
-      {predictionVisible && <p>Showing the experimental AI prediction in 3D and AR.</p>}
-      {compare && (
-        <section aria-label="Comparison legend">
-          <ul className="comparison-legend">
-            <li><span className="swatch case-swatch" aria-hidden="true" /> MRI case</li>
-            <li><span className={`swatch ${predictionVisible ? 'prediction-swatch' : 'finding-swatch'}`} aria-hidden="true" />
-              {predictionVisible ? 'AI prediction' : 'Annotated tumor'}
-            </li>
-            <li><span className="swatch reference-swatch" aria-hidden="true" /> MNI152 reference</li>
-          </ul>
-          <p>Tap either brain to mark the corresponding point in both. The reference is aligned with a whole-brain affine fit, so fine anatomical boundaries may differ.</p>
-          <p><a href="https://www.templateflow.org/templates/MNI152NLin2009cSym/">Reference source</a>
-            {' · '}<a href={`${import.meta.env.BASE_URL}reference/mni152/LICENSE.txt`}>Reference license</a>
-          </p>
-        </section>
-      )}
-      <div className="actions">
-        <button disabled={!mriCase} onClick={() => openSlices()}>Inspect annotated finding</button>
-        <button disabled={!mriCase} onClick={restoreView}>Restore saved view</button>
-        {!!selection && <button onClick={saveView}>Save current view</button>}
-        {!!selection && (
-          <button aria-pressed={consultation} onClick={() => setConsultation(!consultation)}>
-            Consultation mode
-          </button>
         )}
-        {!!selection && (
-          <button aria-expanded={summaryOpen} onClick={() => setSummaryOpen((open) => !open)}>
-            Consultation summary
-          </button>
-        )}
-      </div>
-      {bookmarkStatus && <p role="status">{bookmarkStatus}</p>}
-      {consultation && <Consultation prediction={predictionVisible} />}
-      {summaryOpen && (
-        <ConsultationSummary prediction={predictionVisible} region={regionExplanation ? region : undefined}
-          regionExplanation={regionExplanation} point={regionPoint} onClose={() => setSummaryOpen(false)} />
-      )}
-      {!!selection && mriCase && (
-        <Slices finding={mriCase.finding} focus={slicePoint} selection={selection} toMesh={mriCase.coordinates.toMesh}
-          onPrediction={(surface) => viewer.current?.setPrediction(surface)}
-          onOverlayChange={(source) => {
-            const isPrediction = source === 'prediction';
-            viewer.current?.showPrediction(isPrediction);
-            setPredictionVisible(isPrediction);
-          }} />
-      )}
-      <p>Source annotation and MRI from <a href="https://doi.org/10.7937/tcia.bdgf-8v37">UCSF-PDGM via The Cancer Imaging Archive</a> (CC BY 4.0).</p>
+        <p className="source-note">MRI and annotation from <a href="https://doi.org/10.7937/tcia.bdgf-8v37">UCSF-PDGM via The Cancer Imaging Archive</a> (CC BY 4.0).</p>
+      </section>
+      <section className="getting-started" id="how-it-works" aria-labelledby="workflow-heading">
+        <header className="section-heading">
+          <h2 id="workflow-heading">From model to conversation</h2>
+          <p>Start anywhere. The sample opens in a regular browser and supports tabletop AR on compatible Android phones.</p>
+        </header>
+        <div className="workflow-grid">
+          <article><h3>Explore</h3><p>Rotate the brain or skull. Tap the MRI surface to look up its approximate region.</p></article>
+          <article><h3>Trace</h3><p>Tap a yellow finding marker or a point on the CT skull to open its linked scan slices.</p></article>
+          <article><h3>Explain</h3><p>Read or listen to the MRI explanation, or use AR to show the model and its slices together.</p></article>
+        </div>
+        <div className="audience-grid">
+          <article className="clinician-path">
+            <h3>For clinicians</h3>
+            <p>Review the annotated finding across three scan planes, compare with a reference brain, and open a printable consultation summary.</p>
+            <a href="#viewer">Open MRI review <span aria-hidden="true">↗</span></a>
+          </article>
+          <article className="patient-path">
+            <h3>For patients and caregivers</h3>
+            <p>See where the finding is, hear it explained in plain language, and find questions to bring to your appointment.</p>
+            <button className="text-action" disabled={!mriCase} onClick={openPatientView}>Read the sample explanation <span aria-hidden="true">↗</span></button>
+          </article>
+        </div>
+      </section>
       <section className="sample-library" id="samples" aria-labelledby="sample-heading">
-        <h2 id="sample-heading">CT sample library</h2>
+        <header className="section-heading">
+          <h2 id="sample-heading">CT sample library</h2>
+          <p>Open a built-in scan and tap the skull to find the same point in its CT slices.</p>
+        </header>
         <div className="sample-grid">
           <CtSample real />
           <CtSample />
         </div>
       </section>
       <details className="local-scan-tools">
-      <summary>Advanced local scan tools</summary>
-      <LocalMri />
-      <section aria-labelledby="ct-heading">
-        <h2 id="ct-heading">CT viewer</h2>
-        <p>Try the synthetic CT sample or open a local CT volume converted by the DICOM import script.</p>
-        <div className="actions">
-          <button onClick={() => { setCtFocus(undefined); setCtSource(`${import.meta.env.BASE_URL}cases/ct-phantom/scan.nii.gz`); setCtRevision((n) => n + 1); }}>Open synthetic CT sample</button>
-          <label>
-            Open local CT (.nii.gz){' '}
-            <input type="file" accept=".gz" onChange={(event) => {
-              const file = event.currentTarget.files?.[0];
-              if (!file) return;
-              setCtFocus(undefined);
-              setCtSource(file);
-              setCtRevision((n) => n + 1);
-              event.currentTarget.value = '';
-            }} />
-          </label>
-          <label>
-            Open local CT surface (.glb){' '}
-            <input type="file" accept=".glb" onChange={(event) => {
-              setCtFocus(undefined);
-              setCtSurface(event.currentTarget.files?.[0]);
-              event.currentTarget.value = '';
-            }} />
-          </label>
-          <label>
-            CT manifest for linked slices (.json){' '}
-            <input type="file" accept=".json" onChange={(event) => {
-              setCtFocus(undefined);
-              setCtManifest(event.currentTarget.files?.[0]);
-              event.currentTarget.value = '';
-            }} />
-          </label>
-          {ctSurface && <button onClick={() => { setCtSurface(undefined); setCtFocus(undefined); }}>Close CT surface</button>}
-          {ctSource && <button onClick={() => { setCtSource(undefined); setCtFocus(undefined); }}>Close CT</button>}
-        </div>
-        {ctSurface && (
-          <>
-            <p>This CT crop shows the upper skull. The 3D surface follows bone density.</p>
-            <LocalCaseSurface key={`${ctSurface.name}-${ctSurface.lastModified}`} ct={ctSurface}
-              ctManifest={ctManifest} ctScan={ctSource instanceof File ? ctSource : undefined}
-              onFinding={(point) => {
-                setCtFocus(point);
-                setCtSelection((value) => value + 1);
+        <summary>Advanced local scan tools</summary>
+        <LocalMri />
+        <section aria-labelledby="ct-heading">
+          <h2 id="ct-heading">CT viewer</h2>
+          <p>Try the synthetic CT sample or open a local CT volume converted by the DICOM import script.</p>
+          <div className="actions">
+            <button onClick={() => { setCtFocus(undefined); setCtSource(`${import.meta.env.BASE_URL}cases/ct-phantom/scan.nii.gz`); setCtRevision((n) => n + 1); }}>Open synthetic CT sample</button>
+            <label>
+              Open local CT (.nii.gz){' '}
+              <input type="file" accept=".gz" onChange={(event) => {
+                const file = event.currentTarget.files?.[0];
+                if (!file) return;
+                setCtFocus(undefined);
+                setCtSource(file);
+                setCtRevision((n) => n + 1);
+                event.currentTarget.value = '';
               }} />
-          </>
-        )}
-        {ctSource && <Slices key={ctRevision} ctSource={ctSource} focus={ctFocus} selection={ctSelection} />}
-      </section>
+            </label>
+            <label>
+              Open local CT surface (.glb){' '}
+              <input type="file" accept=".glb" onChange={(event) => {
+                setCtFocus(undefined);
+                setCtSurface(event.currentTarget.files?.[0]);
+                event.currentTarget.value = '';
+              }} />
+            </label>
+            <label>
+              CT manifest for linked slices (.json){' '}
+              <input type="file" accept=".json" onChange={(event) => {
+                setCtFocus(undefined);
+                setCtManifest(event.currentTarget.files?.[0]);
+                event.currentTarget.value = '';
+              }} />
+            </label>
+            {ctSurface && <button onClick={() => { setCtSurface(undefined); setCtFocus(undefined); }}>Close CT surface</button>}
+            {ctSource && <button onClick={() => { setCtSource(undefined); setCtFocus(undefined); }}>Close CT</button>}
+          </div>
+          {ctSurface && (
+            <>
+              <p>This CT crop shows the upper skull. The 3D surface follows bone density.</p>
+              <LocalCaseSurface key={`${ctSurface.name}-${ctSurface.lastModified}`} ct={ctSurface}
+                ctManifest={ctManifest} ctScan={ctSource instanceof File ? ctSource : undefined}
+                onFinding={(point) => {
+                  setCtFocus(point);
+                  setCtSelection((value) => value + 1);
+                }} />
+            </>
+          )}
+          {ctSource && <Slices key={ctRevision} ctSource={ctSource} focus={ctFocus} selection={ctSelection} />}
+        </section>
       </details>
+      <footer className="site-footer">
+        <p>BrainLens AR is an educational consultation demo using sample scans.</p>
+        <a href="https://github.com/cbhavesh09/build-with-codex-mri-ar-consult">Project source and documentation ↗</a>
+      </footer>
     </main>
   );
 }

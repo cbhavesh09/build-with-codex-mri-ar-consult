@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
 const steps = [
   {
@@ -19,20 +19,7 @@ export function Walkthrough() {
   const dialog = useRef<HTMLDialogElement>(null);
   const [step, setStep] = useState(0);
 
-  useEffect(() => {
-    try {
-      if (localStorage.getItem('brain-viewer-intro') !== 'seen') dialog.current?.showModal();
-    } catch {
-      // The guide button still works if browser storage is unavailable.
-    }
-  }, []);
-
-  function remember() {
-    try { localStorage.setItem('brain-viewer-intro', 'seen'); } catch { /* Optional preference. */ }
-  }
-
   function dismiss() {
-    remember();
     dialog.current?.close();
   }
 
@@ -42,7 +29,7 @@ export function Walkthrough() {
         setStep(0);
         dialog.current?.showModal();
       }}>Quick guide</button>
-      <dialog ref={dialog} className="guide" aria-labelledby="guide-title" onCancel={remember}>
+      <dialog ref={dialog} className="guide" aria-labelledby="guide-title">
         <div className="guide-top">
           <span>Quick guide · {step + 1} of {steps.length}</span>
           <button className="secondary-button" onClick={dismiss}>Skip guide</button>

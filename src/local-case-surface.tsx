@@ -86,7 +86,7 @@ export function LocalCaseSurface(props: Props) {
         setHasCtPoint(true);
         setPreviewPoint(scanPoint);
         onFindingRef.current(scanPoint);
-      }, sample);
+      }, { frameFromFront: sample });
       setReady(true);
       setLinkedCt(!!ctCoordinates);
       setStatus(ctCoordinates ? 'Tap the skull to inspect that location on the CT slices.' :

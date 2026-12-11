@@ -1,12 +1,12 @@
-# Brain Scan Viewer
+# BrainLens AR
 
-Explore one annotated brain MRI in interactive 3D, on the original slices, or in tabletop AR. See the [project plan](docs/project-plan.md) and [Codex evidence pack](docs/codex-evidence.md).
+BrainLens AR is an MRI and CT consultation viewer. Clinicians can show how a finding relates to the original scan. Patients and caregivers can explore the same sample and read or listen to an explanation. See the [project plan](docs/project-plan.md) and [Codex evidence pack](docs/codex-evidence.md).
 
 ## Judge walkthrough
 
-1. Open the [live demo](https://cbhavesh09.github.io/build-with-codex-mri-ar-consult/) and select **Inspect annotated finding**. The crosshair lands inside the highlighted region in all three MRI planes.
-2. Turn on **Consultation mode** to see the plain-language transcript and select **Read aloud**.
-3. Try **Compare reference brain** for anatomy context. Use **Show inside** to switch between the outer surface and a view that reveals the supplied tumor annotation.
+1. Open the [live demo](https://cbhavesh09.github.io/build-with-codex-mri-ar-consult/) and select **Explore the MRI case**, then **Inspect annotated finding**. The crosshair lands inside the highlighted region in all three MRI planes.
+2. Select **Read the finding explanation** in the MRI viewer and try **Read aloud**.
+3. Beside the 3D brain, try **Compare reference** for anatomy context or **Show inside** to reveal the supplied tumor annotation.
 4. On a supported Android phone, select **View in AR**, place the model, swipe to rotate, and tap the yellow marker. Switch among the three MRI planes while the model stays placed.
 5. Under **CT sample library**, open the real head CT or synthetic CT to explore the skull and its linked slices in 3D or AR.
 

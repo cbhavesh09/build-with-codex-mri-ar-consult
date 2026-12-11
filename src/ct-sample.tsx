@@ -39,7 +39,7 @@ export function CtSample({ real = false }: { real?: boolean }) {
       {!files && <button disabled={!!attempt && !error} onClick={() => {
         setError(false);
         setAttempt((value) => value + 1);
-      }}>{error ? 'Retry sample' : `Open ${title.toLowerCase()}`}</button>}
+      }}>{error ? 'Retry sample' : real ? 'Open real head CT' : 'Open synthetic CT'}</button>}
       {!!attempt && !files && <p role="status">{error ? 'The CT sample could not load.' : 'Loading CT…'}</p>}
       {files && (
         <>

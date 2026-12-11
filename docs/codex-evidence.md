@@ -1,6 +1,6 @@
 # Codex evidence pack
 
-**Project:** Brain Scan Viewer. The public demo opens with a skippable quick guide, a linked MRI case, and two built-in CT samples. The target deadline is **2 January 2027**, one month from the confirmed workshop date of 2 December 2026.
+**BrainLens AR** is an MRI and CT consultation viewer. The public demo opens with an interactive MRI preview, two built-in CT samples, and an optional quick guide. The submission deadline is **2 January 2027**, one month from the confirmed workshop date of 2 December 2026.
 
 | Stage | Evidence |
 | --- | --- |
@@ -240,3 +240,8 @@
 - The entrant confirmed on the Redmi Note 9 Pro that the updated real and synthetic CT samples work in AR and that tapping the skull opens the linked slices. The entrant previously confirmed axial, coronal, and sagittal previews for MRI and synthetic CT on the same phone.
 - Headless Chrome verified the mobile layout, guide skip and replay, bundled MRI overlay switching, and real CT loading in the browser viewer. The public CT volumes and meshes matched the checksums in the released case manifests. [Judge walkthrough](../README.md#judge-walkthrough) · [CT release](https://github.com/cbhavesh09/build-with-codex-mri-ar-consult/commit/d4e0d04).
 - The release passed 15 viewer tests, four Python case-preparation tests, the production build, and the GitHub Pages deployment. Codex used shell automation, browser verification, repository editing, and release checks. The model and reasoning effort were unavailable to verify. [Release workflow](https://github.com/cbhavesh09/build-with-codex-mri-ar-consult/actions/runs/48732463233).
+
+### First-visit design review
+
+- Entrant feedback identified unclear purpose and audience, inconsistent spacing, and a dark first screen with few visual cues. Codex redesigned the first visit around a live 3D MRI preview, direct actions for reviewing and explaining findings, and a browsable workflow. The guide opens on demand, and the primary viewer and CT samples remain available without setup.
+- Codex edited React and responsive CSS. Chrome verified desktop and mobile layouts, the guide, MRI reference comparison, bundled prediction, focus on the patient explanation, print layout, and real CT loading. Model and reasoning effort are unknown. [Judge walkthrough](../README.md#judge-walkthrough) · [Viewer](../src/main.tsx) · [Guide](../src/walkthrough.tsx).
