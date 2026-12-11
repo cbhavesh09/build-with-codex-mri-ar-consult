@@ -7,7 +7,7 @@ import { createCoordinateMap, type Affine, type Point3 } from '../src/coordinate
 import { buildPredictionSurface } from '../src/prediction-surface.ts';
 import { createRegionLookup } from '../src/regions.ts';
 import { generateDemoExplanation } from '../scripts/demo-ai.ts';
-import { readLocalCase } from '../src/local-case.ts';
+import { readLocalCase, readLocalCt } from '../src/local-case.ts';
 
 const bundle = new URL('../public/cases/ucsf-0004/', import.meta.url);
 const reference = new URL('../public/reference/mni152/', import.meta.url);
@@ -149,4 +149,20 @@ test('imported case verifies all four files before returning a linked marker', a
   };
   assert.deepEqual(await readLocalCase(files), { finding: [1, 2, 3], marker: [1, 2, 3] });
   await assert.rejects(readLocalCase({ ...files, mask: new File(['different export'], 'mask.nii.gz') }), /mask\.nii\.gz/);
+});
+
+test('CT linking verifies its two files and maps surface points back to scan millimetres', async () => {
+  const data = 'test CT export';
+  const checksum = Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(data))).toString('hex');
+  const scan = new File([data], 'scan.nii.gz');
+  const skull = new File([data], 'skull.glb');
+  const manifest = new File([JSON.stringify({
+    modality: 'CT',
+    voxelToScan: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+    scanToMesh: [0.001, 0, 0, 0.01, 0, 0, 0.001, 0.02, 0, -0.001, 0, 0.03, 0, 0, 0, 1],
+    sha256: { 'scan.nii.gz': checksum, 'skull.glb': checksum },
+  })], 'ct-case.json');
+  const point = (await readLocalCt(scan, skull, manifest)).toScan([0.01, 0.02, 0.03]);
+  assert.ok(point.every((value) => Math.abs(value) < 1e-9));
+  await assert.rejects(readLocalCt(new File(['other CT'], 'scan.nii.gz'), skull, manifest), /scan\.nii\.gz/);
 });

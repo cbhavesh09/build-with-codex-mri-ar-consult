@@ -1,6 +1,8 @@
 """Export a superior skull CT crop and a bone-threshold surface for display."""
 
 import argparse
+import hashlib
+import json
 from pathlib import Path
 
 import nibabel as nib
@@ -33,13 +35,25 @@ def export_vault(scan_path, output, superior_slices, threshold):
     ])
     mesh = surface(bone, ras_to_mesh @ crop.affine, 1)
     bounds = mesh.bounds
-    mesh.apply_translation(-np.array([bounds[:, 0].mean(), bounds[0, 1], bounds[:, 2].mean()]))
+    shift = -np.array([bounds[:, 0].mean(), bounds[0, 1], bounds[:, 2].mean()])
+    mesh.apply_translation(shift)
+    ras_to_mesh[:3, 3] = shift
     output.mkdir(parents=True, exist_ok=True)
     mesh.export(output / "skull.glb")
     # Write a fresh header and store just the sampled voxels and spatial transform.
     volume = nib.Nifti1Image(np.rint(values).astype(np.int16), crop.affine)
     volume.header.set_xyzt_units("mm")
     nib.save(volume, output / "scan.nii.gz")
+    metadata = {
+        "modality": "CT",
+        "voxelToScan": volume.affine.flatten().tolist(),
+        "scanToMesh": ras_to_mesh.flatten().tolist(),
+        "sha256": {
+            name: hashlib.sha256((output / name).read_bytes()).hexdigest()
+            for name in ("scan.nii.gz", "skull.glb")
+        },
+    }
+    (output / "ct-case.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
     print(f"Exported {volume.shape} CT voxels and a surface with {len(mesh.faces)} triangles")
 
 

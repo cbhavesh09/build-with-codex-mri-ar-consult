@@ -221,7 +221,7 @@ export function Slices({
       <h2>{localMri ? 'Local MRI' : modality} cross-sections</h2>
       {localMri && timepoint !== 'blend' && <p>{timepoint === 'prior' ? localMri.prior?.name : localMri.scan.name}</p>}
       {localMri && timepoint === 'blend' && <p>Current: {localMri.scan.name} · Prior: {localMri.prior?.name}</p>}
-      {focus && <p>{localMri ? 'Opened at the exported finding.' : 'Opened from the tapped brain surface.'}</p>}
+      {focus && <p>{localMri ? 'Opened at the exported finding.' : 'Opened at the tapped surface point.'}</p>}
       {status && <p role="status">{status}</p>}
       {localMaskStatus && timepoint === 'current' && <p role="status">{localMaskStatus}</p>}
       {priorStatus && <p role="status">{priorStatus}</p>}

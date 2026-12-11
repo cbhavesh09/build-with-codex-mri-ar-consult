@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { Box3, Group, Mesh, MeshStandardMaterial } from 'three';
 import type { Point3 } from './coordinates';
-import { readLocalCase, type LocalCaseFiles } from './local-case';
+import { readLocalCase, readLocalCt, type LocalCaseFiles } from './local-case';
 import { loadLocalGlb } from './local-surface';
 import { createViewer } from './viewer';
 
-type Props = { files: LocalCaseFiles; onFinding: (point: Point3) => void; ct?: never }
-  | { ct: File; files?: never; onFinding?: never };
+type Props = { files: LocalCaseFiles; onFinding: (point: Point3) => void; ct?: never; ctScan?: never; ctManifest?: never }
+  | { ct: File; ctScan?: File; ctManifest?: File; files?: never; onFinding: (point: Point3) => void };
 
-export function LocalCaseSurface({ files, onFinding, ct }: Props) {
+export function LocalCaseSurface({ files, onFinding, ct, ctScan, ctManifest }: Props) {
   const modality = ct ? 'CT' : 'MRI';
   const canvas = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLDivElement>(null);
@@ -19,6 +19,9 @@ export function LocalCaseSurface({ files, onFinding, ct }: Props) {
   const [status, setStatus] = useState('Checking the local export…');
   const [supported, setSupported] = useState(false);
   const [ready, setReady] = useState(false);
+  const [linkedCt, setLinkedCt] = useState(false);
+  const [hasCtPoint, setHasCtPoint] = useState(false);
+  const [linkStatus, setLinkStatus] = useState('');
   const [ar, setAR] = useState<'inactive' | 'placing' | 'placed' | 'selected'>('inactive');
   const drag = useRef<{ id: number; x: number; y: number; moved: boolean }>(null);
 
@@ -31,6 +34,10 @@ export function LocalCaseSurface({ files, onFinding, ct }: Props) {
       transparent: !ct, opacity: ct ? 1 : 0.66, depthWrite: !!ct,
     });
     const tumorMaterial = new MeshStandardMaterial({ color: '#ff6735' });
+    setReady(false);
+    setLinkedCt(false);
+    setHasCtPoint(false);
+    setLinkStatus('');
     async function addSurface(input: File, group: Group, material: MeshStandardMaterial) {
       const model = await loadLocalGlb(input);
       model.traverse((part) => {
@@ -43,6 +50,14 @@ export function LocalCaseSurface({ files, onFinding, ct }: Props) {
     }
     async function initialize() {
       const data = files ? await readLocalCase(files) : undefined;
+      let ctCoordinates: Awaited<ReturnType<typeof readLocalCt>> | undefined;
+      if (ct && ctScan && ctManifest) {
+        try {
+          ctCoordinates = await readLocalCt(ctScan, ct, ctManifest);
+        } catch (error) {
+          if (!closed) setLinkStatus(error instanceof Error ? error.message : 'Could not verify the CT export.');
+        }
+      }
       if (closed) return;
       if (ct) await addSurface(ct, anatomy, brainMaterial);
       else if (files) await Promise.all([addSurface(files.brain, anatomy, brainMaterial), addSurface(files.finding, annotation, tumorMaterial)]);
@@ -51,9 +66,17 @@ export function LocalCaseSurface({ files, onFinding, ct }: Props) {
       finding.current = data?.finding ?? null;
       viewer.current = createViewer(canvas.current!, setStatus, () => {
         if (data) onFindingRef.current?.(data.finding);
-      }, anatomy, data?.marker, overlay.current!, setAR, new Group(), annotation, () => {});
+      }, anatomy, data?.marker, overlay.current!, setAR, new Group(), annotation, (point) => {
+        if (!ctCoordinates) return;
+        const scanPoint = ctCoordinates.toScan([point.x, point.y, point.z]);
+        finding.current = scanPoint;
+        setHasCtPoint(true);
+        onFindingRef.current(scanPoint);
+      });
       setReady(true);
-      setStatus(ct ? 'Drag to rotate. Scroll or pinch to zoom.' : 'Tap the yellow marker to inspect its MRI slices.');
+      setLinkedCt(!!ctCoordinates);
+      setStatus(ctCoordinates ? 'Tap the skull to inspect that location on the CT slices.' :
+        ct ? 'Drag to rotate. Scroll or pinch to zoom.' : 'Tap the yellow marker to inspect its MRI slices.');
     }
     void initialize().catch((error: unknown) => {
       if (!closed) setStatus(error instanceof Error ? error.message : 'Could not open the local 3D case.');
@@ -71,7 +94,7 @@ export function LocalCaseSurface({ files, onFinding, ct }: Props) {
       brainMaterial.dispose();
       tumorMaterial.dispose();
     };
-  }, [files, ct]);
+  }, [files, ct, ctScan, ctManifest]);
 
   function move(event: PointerEvent<HTMLDivElement>) {
     const gesture = drag.current;
@@ -105,9 +128,10 @@ export function LocalCaseSurface({ files, onFinding, ct }: Props) {
       <h3>Local {modality} 3D and AR</h3>
       <canvas ref={canvas} aria-label={`Interactive ${modality} model`} />
       <p role="status">{status}</p>
+      {linkStatus && <p role="status">{linkStatus}</p>}
       <div className="actions">
         <button disabled={!ready || !supported} onClick={() => void viewer.current?.startAR().catch((error: Error) => setStatus(error.message))}>View local {modality} in AR</button>
-        {onFinding && <button disabled={!ready} onClick={() => { if (finding.current) onFinding(finding.current); }}>Inspect local finding</button>}
+        {!ct && <button disabled={!ready} onClick={() => { if (finding.current) onFinding(finding.current); }}>Inspect local finding</button>}
       </div>
       <div ref={overlay} className="ar-overlay">
         {(ar === 'placed' || ar === 'selected') && (
@@ -122,14 +146,16 @@ export function LocalCaseSurface({ files, onFinding, ct }: Props) {
         {ar !== 'inactive' && (
           <section className="ar-panel">
             <p>{ar === 'placing' ? 'Aim at a table and tap when the ring appears.' :
-              ct ? 'Swipe to rotate the skull surface.' : 'Swipe to rotate. Tap the yellow marker for the finding.'}</p>
+              ct ? (linkedCt ? 'Swipe to rotate. Tap the skull to select a scan location.' : 'Swipe to rotate the skull surface.') :
+                'Swipe to rotate. Tap the yellow marker for the finding.'}</p>
             <div className="actions">
               {ar !== 'placing' && (
                 <>
                   <button onClick={() => viewer.current?.zoomAR(-1)}>Zoom out</button>
                   <button onClick={() => viewer.current?.zoomAR(1)}>Zoom in</button>
                   <button onClick={() => viewer.current?.repositionAR()}>Reposition</button>
-                  {onFinding && <button onClick={() => void exit(true)}>View local MRI slices</button>}
+                  {!ct && <button onClick={() => void exit(true)}>View local MRI slices</button>}
+                  {ct && hasCtPoint && <button onClick={() => void exit(true)}>View tapped point on CT</button>}
                 </>
               )}
               <button onClick={() => void exit(false)}>Exit AR</button>

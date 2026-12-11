@@ -43,6 +43,9 @@ function App() {
   const [predictionVisible, setPredictionVisible] = useState(false);
   const [ctSource, setCtSource] = useState<string | File>();
   const [ctSurface, setCtSurface] = useState<File>();
+  const [ctManifest, setCtManifest] = useState<File>();
+  const [ctFocus, setCtFocus] = useState<Point3>();
+  const [ctSelection, setCtSelection] = useState(0);
   const [ctRevision, setCtRevision] = useState(0);
   const caseSurface = useRef<MeshStandardMaterial>(null);
 
@@ -390,12 +393,13 @@ function App() {
         <h2 id="ct-heading">CT viewer</h2>
         <p>Try the synthetic CT sample or open a local CT volume converted by the DICOM import script.</p>
         <div className="actions">
-          <button onClick={() => { setCtSource(`${import.meta.env.BASE_URL}cases/ct-phantom/scan.nii.gz`); setCtRevision((n) => n + 1); }}>Open synthetic CT sample</button>
+          <button onClick={() => { setCtFocus(undefined); setCtSource(`${import.meta.env.BASE_URL}cases/ct-phantom/scan.nii.gz`); setCtRevision((n) => n + 1); }}>Open synthetic CT sample</button>
           <label>
             Open local CT (.nii.gz){' '}
             <input type="file" accept=".gz" onChange={(event) => {
               const file = event.currentTarget.files?.[0];
               if (!file) return;
+              setCtFocus(undefined);
               setCtSource(file);
               setCtRevision((n) => n + 1);
               event.currentTarget.value = '';
@@ -404,20 +408,34 @@ function App() {
           <label>
             Open local CT surface (.glb){' '}
             <input type="file" accept=".glb" onChange={(event) => {
+              setCtFocus(undefined);
               setCtSurface(event.currentTarget.files?.[0]);
               event.currentTarget.value = '';
             }} />
           </label>
-          {ctSurface && <button onClick={() => setCtSurface(undefined)}>Close CT surface</button>}
-          {ctSource && <button onClick={() => setCtSource(undefined)}>Close CT</button>}
+          <label>
+            CT manifest for linked slices (.json){' '}
+            <input type="file" accept=".json" onChange={(event) => {
+              setCtFocus(undefined);
+              setCtManifest(event.currentTarget.files?.[0]);
+              event.currentTarget.value = '';
+            }} />
+          </label>
+          {ctSurface && <button onClick={() => { setCtSurface(undefined); setCtFocus(undefined); }}>Close CT surface</button>}
+          {ctSource && <button onClick={() => { setCtSource(undefined); setCtFocus(undefined); }}>Close CT</button>}
         </div>
         {ctSurface && (
           <>
             <p>This CT crop shows the upper skull. The 3D surface follows bone density.</p>
-            <LocalCaseSurface key={`${ctSurface.name}-${ctSurface.lastModified}`} ct={ctSurface} />
+            <LocalCaseSurface key={`${ctSurface.name}-${ctSurface.lastModified}`} ct={ctSurface}
+              ctManifest={ctManifest} ctScan={ctSource instanceof File ? ctSource : undefined}
+              onFinding={(point) => {
+                setCtFocus(point);
+                setCtSelection((value) => value + 1);
+              }} />
           </>
         )}
-        {ctSource && <Slices key={ctRevision} ctSource={ctSource} />}
+        {ctSource && <Slices key={ctRevision} ctSource={ctSource} focus={ctFocus} selection={ctSelection} />}
       </section>
     </main>
   );
