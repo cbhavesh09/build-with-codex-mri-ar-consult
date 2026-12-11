@@ -1,5 +1,18 @@
 # Codex evidence pack
 
+**Project:** Brain Scan Viewer. The public demo opens with a skippable quick guide, a linked MRI case, and two built-in CT samples. The target deadline is **2 January 2027**, one month from the confirmed workshop date of 2 December 2026.
+
+| Stage | Evidence |
+| --- | --- |
+| Understand | [Doctor and patient workflows](project-plan.md#understand) |
+| Plan | [Architecture, coordinate conventions, and acceptance criteria](project-plan.md#plan) |
+| Build | [Viewer and case-preparation source](../README.md#run-locally) and [commit history](https://github.com/cbhavesh09/build-with-codex-mri-ar-consult/commits/main/) |
+| Test | [Automated case and coordinate tests](../tests/mri-case.test.ts) and [Redmi and browser verification](#submission-verification) |
+| Review | [Orientation and marker placement review](#review-and-document) and [CT coverage review](#ct-model-coverage-and-phantom-anatomy) |
+| Document | [Judge walkthrough, setup, and data provenance](../README.md) |
+| Ship | [Public HTTPS demo](https://cbhavesh09.github.io/build-with-codex-mri-ar-consult/) and [CT sample release](https://github.com/cbhavesh09/build-with-codex-mri-ar-consult/commit/d4e0d04) |
+| Automate | [GitHub Actions workflow](../.github/workflows/pages.yml) and [passing release run](https://github.com/cbhavesh09/build-with-codex-mri-ar-consult/actions/runs/48732463233) |
+
 ## Understand and Plan
 
 - Task. Define the doctor and patient workflows, choose a deployment architecture, convert it into release criteria, and identify a candidate MRI case.
@@ -221,3 +234,9 @@
 
 - The entrant asked to replace the upper-skull crop and make the oval phantom more recognizable. Codex inspected front and side depth projections of the generated volumes. The real scan includes the orbits and nasal opening and ends above the lower jaw. The geometric phantom now has eye sockets, cheekbones, a nasal opening, and a jaw.
 - Codex retained all available scan levels in a subsampled bone-only derivative, omitted soft tissue, and used a fresh NIfTI header. Publication review approved staging the updated derivative. The demo uses sample-specific CT windows, and the AR preview applies physical voxel spacing to its display aspect ratio. Model and reasoning effort are unknown. [CT source](https://zenodo.org/records/3374839) · [Exporter](../scripts/prepare_ct_surface.py) · [Phantom generator](../scripts/prepare_synthetic_head.py) · [Bundle tests](../tests/mri-case.test.ts).
+
+## Submission verification
+
+- The entrant confirmed on the Redmi Note 9 Pro that the updated real and synthetic CT samples work in AR and that tapping the skull opens the linked slices. The entrant previously confirmed axial, coronal, and sagittal previews for MRI and synthetic CT on the same phone.
+- Headless Chrome verified the mobile layout, guide skip and replay, bundled MRI overlay switching, and real CT loading in the browser viewer. The public CT volumes and meshes matched the checksums in the released case manifests. [Judge walkthrough](../README.md#judge-walkthrough) · [CT release](https://github.com/cbhavesh09/build-with-codex-mri-ar-consult/commit/d4e0d04).
+- The release passed 15 viewer tests, four Python case-preparation tests, the production build, and the GitHub Pages deployment. Codex used shell automation, browser verification, repository editing, and release checks. The model and reasoning effort were unavailable to verify. [Release workflow](https://github.com/cbhavesh09/build-with-codex-mri-ar-consult/actions/runs/48732463233).
