@@ -4,10 +4,14 @@ import { LocalCaseSurface } from './local-case-surface';
 import { Slices } from './slices';
 
 const sampleFiles = ['scan.nii.gz', 'skull.glb', 'ct-case.json'];
+const sampleRevision = 'ct-anatomy-2';
+const realWindow = [1250, 2850] as const;
+const phantomWindow = [0, 1100] as const;
 
 export function CtSample({ real = false }: { real?: boolean }) {
   const title = real ? 'Real head CT' : 'Synthetic CT';
   const directory = real ? 'head-ct' : 'synthetic-head-ct';
+  const ctWindow = real ? realWindow : phantomWindow;
   const [attempt, setAttempt] = useState(0);
   const [files, setFiles] = useState<File[]>();
   const [error, setError] = useState(false);
@@ -17,7 +21,7 @@ export function CtSample({ real = false }: { real?: boolean }) {
     if (!attempt) return;
     const controller = new AbortController();
     void Promise.all(sampleFiles.map(async (name) => {
-      const response = await fetch(`${import.meta.env.BASE_URL}cases/${directory}/${name}`, { signal: controller.signal });
+      const response = await fetch(`${import.meta.env.BASE_URL}cases/${directory}/${name}?v=${sampleRevision}`, { signal: controller.signal });
       if (!response.ok) throw new Error('CT download failed.');
       return new File([await response.arrayBuffer()], name);
     })).then((result) => {
@@ -31,7 +35,7 @@ export function CtSample({ real = false }: { real?: boolean }) {
   return (
     <section className="sample-card" aria-label={title}>
       <h3>{title}</h3>
-      <p>{real ? 'A cropped scan of the upper skull from a public dataset.' : 'A generated head phantom for testing skull-to-slice navigation.'}</p>
+      <p>{real ? 'Bone from the full scan, including the eye sockets and nasal opening. The scan ends above the lower jaw.' : 'A generated skull with eye sockets, cheekbones, and a jaw for testing linked CT slices.'}</p>
       {!files && <button disabled={!!attempt && !error} onClick={() => {
         setError(false);
         setAttempt((value) => value + 1);
@@ -44,11 +48,11 @@ export function CtSample({ real = false }: { real?: boolean }) {
             setSelection(undefined);
             setAttempt(0);
           }}>Close sample</button>
-          {real && <p>Hunold, Güllmar, and Haueisen (2019). Cropped and subsampled CT, plus a threshold-derived skull mesh. <a href="https://zenodo.org/records/3374839">Source and CC BY 4.0 license</a>.</p>}
-          <LocalCaseSurface sample ct={files[1]} ctScan={files[0]} ctManifest={files[2]} onFinding={(point) => {
+          {real && <p>Hunold, Güllmar, and Haueisen (2019). Subsampled, bone-only CT and a threshold-derived skull mesh. <a href="https://zenodo.org/records/3374839">Source and CC BY 4.0 license</a>.</p>}
+          <LocalCaseSurface sample ctWindow={ctWindow} ct={files[1]} ctScan={files[0]} ctManifest={files[2]} onFinding={(point) => {
             setSelection((previous) => ({ point, count: (previous?.count ?? 0) + 1 }));
           }} />
-          <Slices ctSource={files[0]} focus={selection?.point} selection={selection?.count} />
+          <Slices ctWindow={ctWindow} ctSource={files[0]} focus={selection?.point} selection={selection?.count} />
         </>
       )}
     </section>

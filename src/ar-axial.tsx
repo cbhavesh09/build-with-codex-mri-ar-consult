@@ -4,7 +4,8 @@ import type { Point3 } from './coordinates';
 import { axialImage, slicePlanes, type SlicePlane } from './axial-image';
 import { caseBase } from './mri-case';
 
-async function loadAxialVolume(signal: AbortSignal, source: string | File, modality: 'MRI' | 'CT') {
+async function loadAxialVolume(signal: AbortSignal, source: string | File, modality: 'MRI' | 'CT',
+  windowMin?: number, windowMax?: number) {
   const { NVImage } = await import('@niivue/niivue');
   let file = source;
   if (typeof file === 'string') {
@@ -20,15 +21,16 @@ async function loadAxialVolume(signal: AbortSignal, source: string | File, modal
     return new Vector3(x, y, z);
   }
   const origin = world(0, 0, 0);
+  const axes = [world(1, 0, 0).sub(origin), world(0, 1, 0).sub(origin), world(0, 0, 1).sub(origin)] as const;
   const voxelToScan = new Matrix4().makeBasis(
-    world(1, 0, 0).sub(origin), world(0, 1, 0).sub(origin), world(0, 0, 1).sub(origin),
+    ...axes,
   ).setPosition(origin);
   const values = image.img2RAS();
   const dimensions = image.dimsRAS.slice(1, 4) as [number, number, number];
-  const low = modality === 'CT' ? 0 : image.cal_min ?? 0;
-  const high = modality === 'CT' ? 1500 : image.cal_max ?? low + 1;
+  const low = windowMin ?? (modality === 'CT' ? 0 : image.cal_min ?? 0);
+  const high = windowMax ?? (modality === 'CT' ? 1500 : image.cal_max ?? low + 1);
   return {
-    values, dimensions, voxelToScan,
+    values, dimensions, voxelToScan, spacing: axes.map((axis) => axis.length()),
     intensity: {
       low, high: high > low ? high : low + 1,
       slope: image.hdr?.scl_slope || 1, intercept: image.hdr?.scl_inter || 0,
@@ -36,8 +38,8 @@ async function loadAxialVolume(signal: AbortSignal, source: string | File, modal
   };
 }
 
-export function ArAxial({ point, onClose, source = `${caseBase}scan.nii.gz`, modality = 'MRI' }: {
-  point: Point3; onClose: () => void; source?: string | File; modality?: 'MRI' | 'CT';
+export function ArAxial({ point, onClose, source = `${caseBase}scan.nii.gz`, modality = 'MRI', windowMin, windowMax }: {
+  point: Point3; onClose: () => void; source?: string | File; modality?: 'MRI' | 'CT'; windowMin?: number; windowMax?: number;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [volume, setVolume] = useState<Awaited<ReturnType<typeof loadAxialVolume>>>();
@@ -47,13 +49,13 @@ export function ArAxial({ point, onClose, source = `${caseBase}scan.nii.gz`, mod
 
   useEffect(() => {
     const controller = new AbortController();
-    void loadAxialVolume(controller.signal, source, modality).then((data) => {
+    void loadAxialVolume(controller.signal, source, modality, windowMin, windowMax).then((data) => {
       if (!controller.signal.aborted) setVolume(data);
     }).catch(() => {
       if (!controller.signal.aborted) setStatus('Could not load the scan.');
     });
     return () => controller.abort();
-  }, [source, modality]);
+  }, [source, modality, windowMin, windowMax]);
 
   useEffect(() => {
     if (!volume || !canvas.current) return;
@@ -66,6 +68,8 @@ export function ArAxial({ point, onClose, source = `${caseBase}scan.nii.gz`, mod
     }
     canvas.current.width = image.width;
     canvas.current.height = image.height;
+    const [horizontal, vertical] = slicePlanes[plane];
+    canvas.current.style.aspectRatio = `${image.width * volume.spacing[horizontal]} / ${image.height * volume.spacing[vertical]}`;
     context.putImageData(new ImageData(new Uint8ClampedArray(image.pixels), image.width, image.height), 0, 0);
     const [x, y] = image.crosshair;
     context.strokeStyle = '#67e8f9';

@@ -14,6 +14,7 @@ export function createViewer(
   reference: THREE.Group,
   annotation: THREE.Group,
   inspectRegion: (point: THREE.Vector3) => void,
+  frameFromFront = false,
 ) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
@@ -38,7 +39,8 @@ export function createViewer(
   if (!markerPosition) {
     const bounds = anatomyBounds.getBoundingSphere(new THREE.Sphere());
     controls.target.copy(bounds.center);
-    camera.position.copy(bounds.center).addScaledVector(new THREE.Vector3(0.8, 0.6, 1).normalize(), 4 * bounds.radius);
+    const direction = frameFromFront ? new THREE.Vector3(0.27, 0.16, -1) : new THREE.Vector3(0.8, 0.6, 1);
+    camera.position.copy(bounds.center).addScaledVector(direction.normalize(), (frameFromFront ? 3.4 : 4) * bounds.radius);
     controls.update();
     browserCamera.copy(camera);
   }

@@ -69,10 +69,10 @@ On a supported Android phone, select **View local CT in AR** after opening the e
 
 To link a tap to the CT crosshairs, select `scan.nii.gz`, `skull.glb`, and `ct-case.json` from the same export. The app checks both files against the manifest. Tap the skull in 3D or AR. In AR, choose **View tapped point on CT** to return to the slices. Regenerate older CT exports to create the manifest.
 
-Source: Hunold, A., Güllmar, D., and Haueisen, J. (2019), [CT Dataset of a Human Head](https://doi.org/10.5281/zenodo.3374839), CC BY 4.0. The export creates a subsampled superior crop and threshold-derived mesh, with the lower head omitted. To reproduce from the original `PhantomCT.nii` (published MD5 `0a8c91e1b9bffc07ffbda2cb800ef9eb`), use the case preparation dependencies below and run:
+The default public real CT sample shows the bone captured across the full source scan. It includes the eye sockets and nasal opening. The scan ends above the lower jaw. The export subsamples the volume, retains thresholded bone, removes soft tissue and header metadata, and generates a linked mesh. The 1400 threshold applies to this source's stored intensity scale. To reproduce from `PhantomCT.nii` (published MD5 `0a8c91e1b9bffc07ffbda2cb800ef9eb`), use the case preparation dependencies below. [Hunold, Güllmar, and Haueisen (2019), CT Dataset of a Human Head, CC BY 4.0](https://zenodo.org/records/3374839)
 
 ```sh
-python scripts/prepare_ct_surface.py case-input/PhantomCT.nii case-input/head-ct --superior-slices 70
+python scripts/prepare_ct_surface.py case-input/PhantomCT.nii case-input/head-ct --full-skull --threshold 1400
 ```
 
 ### Local MRI segmentation experiment

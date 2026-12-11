@@ -21,12 +21,13 @@ function sharesGrid(scan: NVImage, mask: NVImage) {
 }
 
 export function Slices({
-  finding, focus, selection = 0, ctSource, localMri, toMesh, onPrediction, onOverlayChange,
+  finding, focus, selection = 0, ctSource, ctWindow, localMri, toMesh, onPrediction, onOverlayChange,
 }: {
   finding?: Point3;
   focus?: Point3;
   selection?: number;
   ctSource?: string | File;
+  ctWindow?: readonly [number, number];
   localMri?: { scan: File; mask?: File; prior?: File };
   toMesh?: (point: Point3) => Point3;
   onPrediction?: (surface: PredictionSurface) => void;
@@ -71,7 +72,7 @@ export function Slices({
           await viewer.loadVolumes([{ url: localUrl, name: localMri.scan.name }]);
         } else if (ctSource) {
           await viewer.loadVolumes([{
-            url: localUrl ?? String(ctSource), name: 'scan.nii.gz', cal_min: -10, cal_max: 90,
+            url: localUrl ?? String(ctSource), name: 'scan.nii.gz', cal_min: ctWindow?.[0] ?? -10, cal_max: ctWindow?.[1] ?? 90,
           }]);
         } else {
           await viewer.loadVolumes([
@@ -138,7 +139,7 @@ export function Slices({
       readyViewer.current = null;
       if (localUrl) URL.revokeObjectURL(localUrl);
     };
-  }, [finding, ctSource, localMri, modality]);
+  }, [finding, ctSource, ctWindow, localMri, modality]);
 
   useEffect(() => {
     currentFocus.current = focus;

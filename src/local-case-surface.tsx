@@ -7,12 +7,14 @@ import { createViewer } from './viewer';
 import { ArAxial } from './ar-axial';
 
 type Props = { files: LocalCaseFiles; onFinding: (point: Point3) => void; ct?: never; ctScan?: never; ctManifest?: never }
-  | { ct: File; ctScan?: File; ctManifest?: File; files?: never; onFinding: (point: Point3) => void; sample?: boolean };
+  | { ct: File; ctScan?: File; ctManifest?: File; files?: never; onFinding: (point: Point3) => void; sample?: boolean; ctWindow?: readonly [number, number] };
 
 export function LocalCaseSurface(props: Props) {
   const { files, onFinding, ct, ctScan, ctManifest } = props;
   const modality = ct ? 'CT' : 'MRI';
-  const title = 'sample' in props && props.sample ? 'Head CT' : `Local ${modality}`;
+  const ctWindow = 'ctWindow' in props ? props.ctWindow : undefined;
+  const sample = 'sample' in props && props.sample === true;
+  const title = sample ? 'Head CT' : `Local ${modality}`;
   const canvas = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLDivElement>(null);
   const viewer = useRef<ReturnType<typeof createViewer>>(null);
@@ -84,7 +86,7 @@ export function LocalCaseSurface(props: Props) {
         setHasCtPoint(true);
         setPreviewPoint(scanPoint);
         onFindingRef.current(scanPoint);
-      });
+      }, sample);
       setReady(true);
       setLinkedCt(!!ctCoordinates);
       setStatus(ctCoordinates ? 'Tap the skull to inspect that location on the CT slices.' :
@@ -106,7 +108,7 @@ export function LocalCaseSurface(props: Props) {
       brainMaterial.dispose();
       tumorMaterial.dispose();
     };
-  }, [files, ct, ctScan, ctManifest]);
+  }, [files, ct, ctScan, ctManifest, sample]);
 
   function move(event: PointerEvent<HTMLDivElement>) {
     const gesture = drag.current;
@@ -157,6 +159,7 @@ export function LocalCaseSurface(props: Props) {
         )}
         {(ar === 'placed' || ar === 'selected') && previewPoint && (ctScan || files) && (
           <ArAxial point={previewPoint} source={ctScan ?? files?.scan} modality={modality}
+            windowMin={ctWindow?.[0]} windowMax={ctWindow?.[1]}
             onClose={() => setPreviewPoint(undefined)} />
         )}
         {ar !== 'inactive' && (

@@ -47,14 +47,31 @@ test('bundled synthetic CT files pass the same checks as local CT exports', asyn
   const header = gunzipSync(new Uint8Array(await scan.arrayBuffer()));
   assert.equal(header.readInt16LE(40), 3);
   assert.equal(header.readInt16LE(42), 64);
+  assert.equal(header.readInt16LE(46), 80);
+  const offset = header.readFloatLE(108);
+  const valueAt = (x: number, y: number, z: number) =>
+    header.readInt16LE(offset + 2 * (x + 64 * (y + 80 * z)));
+  assert.equal(valueAt(32, 62, 12), 950, 'the jaw includes a distinct chin');
+  assert.ok(valueAt(43, 64, 41) < 350, 'the eye socket is open');
 });
 
 test('bundled real CT matches its public derivative manifest', async () => {
   const source = new URL('../public/cases/head-ct/', import.meta.url);
   const file = (name: string) => new File([readFileSync(new URL(name, source))], name);
-  const map = await readLocalCt(file('scan.nii.gz'), file('skull.glb'), file('ct-case.json'));
+  const scan = file('scan.nii.gz');
+  const map = await readLocalCt(scan, file('skull.glb'), file('ct-case.json'));
   const point: Point3 = [0, 0, 100];
   assert.deepEqual(map.toScan(map.toMesh(point)).map(Math.round), point);
+  const volume = gunzipSync(new Uint8Array(await scan.arrayBuffer()));
+  assert.equal(volume.readInt16LE(46), 131, 'the export covers the source scan depth');
+  const firstVoxel = volume.readFloatLE(108);
+  let bone = 0;
+  for (let offset = firstVoxel; offset < volume.length; offset += 2) {
+    const value = volume.readInt16LE(offset);
+    if (value >= 1400) bone++;
+    else if (value !== -1000) assert.fail('found a non-bone voxel in the published derivative');
+  }
+  assert.ok(bone > 100000);
 });
 
 const bundle = new URL('../public/cases/ucsf-0004/', import.meta.url);
