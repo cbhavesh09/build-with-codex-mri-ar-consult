@@ -2,6 +2,22 @@
 
 BrainLens AR is an MRI and CT consultation viewer. Clinicians can show how a finding relates to the original scan. Patients and caregivers can explore the same sample and read or listen to an explanation. See the [project plan](docs/project-plan.md) and [Codex evidence pack](docs/codex-evidence.md).
 
+[Open the live demo](https://cbhavesh09.github.io/build-with-codex-mri-ar-consult/)
+
+## Screenshots
+
+**Interactive MRI model**
+
+![BrainLens AR home page with a rotatable 3D brain and a highlighted finding](docs/screenshots/overview.png)
+
+**Linked MRI slices**
+
+![Three MRI planes with crosshairs aligned to the highlighted finding](docs/screenshots/mri-slices.png)
+
+**Real head CT sample**
+
+![The CT sample viewer showing the 3D skull above its linked scan panel](docs/screenshots/head-ct.png)
+
 ## Judge walkthrough
 
 1. Open the [live demo](https://cbhavesh09.github.io/build-with-codex-mri-ar-consult/) and select **Explore the MRI case**, then **Inspect annotated finding**. The crosshair lands inside the highlighted region in all three MRI planes.

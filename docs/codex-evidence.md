@@ -260,3 +260,5 @@
 
 - Codex mapped the existing public MRI and CT assets to the file pickers and added a checksummed MRI manifest for linked AR. A simulated prior on the same MRI grid demonstrates blending. It uses a smoothed, intensity-adjusted copy of the published sample. Model and reasoning effort are unknown. [Download cards](../src/advanced-downloads.tsx) · [Local setup](../README.md#open-an-mri-locally) · [Case tests](../tests/mri-case.test.ts).
 - All 16 viewer tests passed. Headless Chrome verified the direct section link, all 12 downloads, the full MRI import, the prior blend control, and the linked synthetic CT import.
+
+- Documentation follow-up. Codex captured and reviewed three browser screenshots of the production build using the bundled public cases. The images show the MRI landing page, linked slices, and the real CT model. Model and reasoning effort are unknown. [README screenshots](../README.md#screenshots).
