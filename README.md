@@ -62,6 +62,8 @@ To enable generation, create a key in the [Groq Console](https://console.groq.co
 
 To inspect the result, use **Open local CT (.nii.gz)** for the exported volume and **Open local CT surface (.glb)** for its 3D mesh. The surface follows a bone threshold. The CT sample is already distributed as NIfTI, so this example exercises reconstruction while the DICOM fixture exercises raw import.
 
+On a supported Android phone, select **View local CT in AR** after opening the exported skull surface. Place it on a table, swipe to rotate, and use the zoom controls. The CT surface is available in the browser even on devices without AR.
+
 Source: Hunold, A., Güllmar, D., and Haueisen, J. (2019), [CT Dataset of a Human Head](https://doi.org/10.5281/zenodo.3374839), CC BY 4.0. The export creates a subsampled superior crop and threshold-derived mesh, with the lower head omitted. To reproduce from the original `PhantomCT.nii` (published MD5 `0a8c91e1b9bffc07ffbda2cb800ef9eb`), use the case preparation dependencies below and run:
 
 ```sh

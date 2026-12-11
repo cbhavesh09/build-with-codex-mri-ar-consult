@@ -8,7 +8,7 @@ export function createViewer(
   setStatus: (status: string) => void,
   selectFinding: () => void,
   anatomy: THREE.Group,
-  markerPosition: Point3,
+  markerPosition: Point3 | undefined,
   overlay: HTMLElement,
   setARState: (state: 'inactive' | 'placing' | 'placed' | 'selected') => void,
   reference: THREE.Group,
@@ -34,12 +34,19 @@ export function createViewer(
   const model = new THREE.Group();
   const pivot = new THREE.Group();
   const contents = new THREE.Group();
-  pivot.position.y = 0.08;
+  const anatomyBounds = new THREE.Box3().setFromObject(anatomy);
+  if (!markerPosition) {
+    const bounds = anatomyBounds.getBoundingSphere(new THREE.Sphere());
+    controls.target.copy(bounds.center);
+    camera.position.copy(bounds.center).addScaledVector(new THREE.Vector3(0.8, 0.6, 1).normalize(), 4 * bounds.radius);
+    controls.update();
+    browserCamera.copy(camera);
+  }
+  pivot.position.y = markerPosition ? 0.08 : anatomyBounds.getCenter(new THREE.Vector3()).y;
   pivot.rotation.order = 'YXZ';
   contents.position.y = -pivot.position.y;
   contents.add(anatomy);
   contents.add(annotation);
-  const anatomyBounds = new THREE.Box3().setFromObject(anatomy);
   const cutPlane = new THREE.Plane();
   const localCutPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0));
   anatomy.traverse((object) => {
@@ -59,7 +66,8 @@ export function createViewer(
     new THREE.SphereGeometry(0.004, 16, 12),
     new THREE.MeshBasicMaterial({ color: '#fff09b', depthTest: false }),
   );
-  marker.position.fromArray(markerPosition);
+  marker.visible = !!markerPosition;
+  if (markerPosition) marker.position.fromArray(markerPosition);
   marker.renderOrder = 3;
   contents.add(marker);
   scene.add(model, new THREE.HemisphereLight(0xffffff, 0x506078, 2.5));
@@ -99,6 +107,7 @@ export function createViewer(
   const press = new THREE.Vector2();
   const markerTarget = new THREE.Sphere(new THREE.Vector3(), 0.012);
   function pickMarker() {
+    if (!marker.visible) return false;
     marker.getWorldPosition(markerTarget.center);
     markerTarget.radius = 0.012 * model.scale.x;
     return ray.ray.intersectsSphere(markerTarget);
@@ -218,7 +227,7 @@ export function createViewer(
       contents.add(predictionMesh);
     },
     showPrediction(enabled: boolean) {
-      if (!predictionMesh || !predictionMarker) return;
+      if (!predictionMesh || !predictionMarker || !markerPosition) return;
       predictionMesh.visible = enabled;
       annotation.visible = !enabled;
       marker.position.fromArray(enabled ? predictionMarker : markerPosition);

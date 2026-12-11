@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { Group, Mesh, MeshStandardMaterial } from 'three';
+import { Box3, Group, Mesh, MeshStandardMaterial } from 'three';
 import type { Point3 } from './coordinates';
 import { readLocalCase, type LocalCaseFiles } from './local-case';
 import { loadLocalGlb } from './local-surface';
 import { createViewer } from './viewer';
 
-export function LocalCaseSurface({ files, onFinding }: { files: LocalCaseFiles; onFinding: (point: Point3) => void }) {
+type Props = { files: LocalCaseFiles; onFinding: (point: Point3) => void; ct?: never }
+  | { ct: File; files?: never; onFinding?: never };
+
+export function LocalCaseSurface({ files, onFinding, ct }: Props) {
+  const modality = ct ? 'CT' : 'MRI';
   const canvas = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLDivElement>(null);
   const viewer = useRef<ReturnType<typeof createViewer>>(null);
@@ -23,7 +27,8 @@ export function LocalCaseSurface({ files, onFinding }: { files: LocalCaseFiles; 
     const anatomy = new Group();
     const annotation = new Group();
     const brainMaterial = new MeshStandardMaterial({
-      color: '#b0bdd2', transparent: true, opacity: 0.66, depthWrite: false,
+      color: ct ? '#e0cbbb' : '#b0bdd2',
+      transparent: !ct, opacity: ct ? 1 : 0.66, depthWrite: !!ct,
     });
     const tumorMaterial = new MeshStandardMaterial({ color: '#ff6735' });
     async function addSurface(input: File, group: Group, material: MeshStandardMaterial) {
@@ -36,16 +41,21 @@ export function LocalCaseSurface({ files, onFinding }: { files: LocalCaseFiles; 
       });
       if (!closed) group.add(model);
     }
-    void readLocalCase(files).then(async (data) => {
+    async function initialize() {
+      const data = files ? await readLocalCase(files) : undefined;
       if (closed) return;
-      await Promise.all([addSurface(files.brain, anatomy, brainMaterial), addSurface(files.finding, annotation, tumorMaterial)]);
+      if (ct) await addSurface(ct, anatomy, brainMaterial);
+      else if (files) await Promise.all([addSurface(files.brain, anatomy, brainMaterial), addSurface(files.finding, annotation, tumorMaterial)]);
       if (closed) return;
-      finding.current = data.finding;
-      viewer.current = createViewer(canvas.current!, setStatus, () => onFindingRef.current(data.finding),
-        anatomy, data.marker, overlay.current!, setAR, new Group(), annotation, () => {});
+      if (new Box3().setFromObject(anatomy).isEmpty()) throw new Error('The file contains no visible surface.');
+      finding.current = data?.finding ?? null;
+      viewer.current = createViewer(canvas.current!, setStatus, () => {
+        if (data) onFindingRef.current?.(data.finding);
+      }, anatomy, data?.marker, overlay.current!, setAR, new Group(), annotation, () => {});
       setReady(true);
-      setStatus('Tap the yellow marker to inspect its MRI slices.');
-    }).catch((error: unknown) => {
+      setStatus(ct ? 'Drag to rotate. Scroll or pinch to zoom.' : 'Tap the yellow marker to inspect its MRI slices.');
+    }
+    void initialize().catch((error: unknown) => {
       if (!closed) setStatus(error instanceof Error ? error.message : 'Could not open the local 3D case.');
     });
     void navigator.xr?.isSessionSupported('immersive-ar')
@@ -61,7 +71,7 @@ export function LocalCaseSurface({ files, onFinding }: { files: LocalCaseFiles; 
       brainMaterial.dispose();
       tumorMaterial.dispose();
     };
-  }, [files]);
+  }, [files, ct]);
 
   function move(event: PointerEvent<HTMLDivElement>) {
     const gesture = drag.current;
@@ -84,20 +94,20 @@ export function LocalCaseSurface({ files, onFinding }: { files: LocalCaseFiles; 
   async function exit(showFinding: boolean) {
     try {
       await viewer.current?.endAR();
-      if (showFinding && finding.current) onFinding(finding.current);
+      if (showFinding && finding.current) onFinding?.(finding.current);
     } catch {
       setStatus('Use the browser’s exit control to close AR.');
     }
   }
 
   return (
-    <section aria-label="Local MRI 3D and AR">
-      <h3>Local MRI 3D and AR</h3>
-      <canvas ref={canvas} aria-label="Interactive MRI model with finding marker" />
+    <section aria-label={`Local ${modality} 3D and AR`}>
+      <h3>Local {modality} 3D and AR</h3>
+      <canvas ref={canvas} aria-label={`Interactive ${modality} model`} />
       <p role="status">{status}</p>
       <div className="actions">
-        <button disabled={!ready || !supported} onClick={() => void viewer.current?.startAR().catch((error: Error) => setStatus(error.message))}>View local MRI in AR</button>
-        <button disabled={!ready} onClick={() => { if (finding.current) onFinding(finding.current); }}>Inspect local finding</button>
+        <button disabled={!ready || !supported} onClick={() => void viewer.current?.startAR().catch((error: Error) => setStatus(error.message))}>View local {modality} in AR</button>
+        {onFinding && <button disabled={!ready} onClick={() => { if (finding.current) onFinding(finding.current); }}>Inspect local finding</button>}
       </div>
       <div ref={overlay} className="ar-overlay">
         {(ar === 'placed' || ar === 'selected') && (
@@ -111,14 +121,15 @@ export function LocalCaseSurface({ files, onFinding }: { files: LocalCaseFiles; 
         )}
         {ar !== 'inactive' && (
           <section className="ar-panel">
-            <p>{ar === 'placing' ? 'Aim at a table and tap when the ring appears.' : 'Swipe to rotate. Tap the yellow marker for the finding.'}</p>
+            <p>{ar === 'placing' ? 'Aim at a table and tap when the ring appears.' :
+              ct ? 'Swipe to rotate the skull surface.' : 'Swipe to rotate. Tap the yellow marker for the finding.'}</p>
             <div className="actions">
               {ar !== 'placing' && (
                 <>
                   <button onClick={() => viewer.current?.zoomAR(-1)}>Zoom out</button>
                   <button onClick={() => viewer.current?.zoomAR(1)}>Zoom in</button>
                   <button onClick={() => viewer.current?.repositionAR()}>Reposition</button>
-                  <button onClick={() => void exit(true)}>View local MRI slices</button>
+                  {onFinding && <button onClick={() => void exit(true)}>View local MRI slices</button>}
                 </>
               )}
               <button onClick={() => void exit(false)}>Exit AR</button>
