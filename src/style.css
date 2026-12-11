@@ -42,6 +42,8 @@ a { color: #a5e6dc; }
 }
 .ar-axial-heading, .ar-axial-sides { display: flex; justify-content: space-between; align-items: center; }
 .ar-axial button { pointer-events: auto; padding: .3rem .65rem; }
+.ar-plane-controls { display: flex; gap: .25rem; margin: .25rem 0; }
+.ar-plane-controls button { flex: 1; min-width: 0; padding: .35rem .1rem; text-transform: capitalize; }
 .ar-axial canvas { width: 100%; height: auto; min-height: 0; border-radius: .25rem; }
 .ar-axial canvas[hidden] { display: none; }
 .ar-axial p { margin: .25rem 0; }

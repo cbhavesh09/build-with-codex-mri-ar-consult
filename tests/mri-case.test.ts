@@ -21,6 +21,33 @@ test('axial preview selects a scan plane and maps the crosshair to the displayed
   assert.deepEqual([pixels[0], pixels[4], pixels[8], pixels[12]], [191, 255, 64, 128]);
 });
 
+test('coronal and sagittal views intersect the same scan point', () => {
+  const values = [0, 0, 0, 0, 10, 20, 30, 40];
+  const intensity = { low: 0, high: 40, slope: 1, intercept: 0 };
+  const point: Point3 = [1, 0, 1];
+  const coronal = axialImage(values, [2, 2, 2], new Matrix4(), point, intensity, 'coronal');
+  const sagittal = axialImage(values, [2, 2, 2], new Matrix4(), point, intensity, 'sagittal');
+  assert.equal(coronal.index, 0);
+  assert.equal(sagittal.index, 1);
+  assert.deepEqual(coronal.crosshair, [1.5, 0.5]);
+  assert.deepEqual(sagittal.crosshair, [0.5, 0.5]);
+  assert.equal(coronal.pixels[4], 128);
+  assert.equal(sagittal.pixels[0], 128);
+});
+
+test('bundled synthetic CT files pass the same checks as local CT exports', async () => {
+  const source = new URL('../public/cases/synthetic-head-ct/', import.meta.url);
+  const file = (name: string) => new File([readFileSync(new URL(name, source))], name);
+  const scan = file('scan.nii.gz');
+  const map = await readLocalCt(scan, file('skull.glb'), file('ct-case.json'));
+  const point: Point3 = [18, 0, 10];
+  const result = map.toScan(map.toMesh(point));
+  result.forEach((coordinate, axis) => assert.ok(Math.abs(coordinate - point[axis]) < 0.001));
+  const header = gunzipSync(new Uint8Array(await scan.arrayBuffer()));
+  assert.equal(header.readInt16LE(40), 3);
+  assert.equal(header.readInt16LE(42), 64);
+});
+
 const bundle = new URL('../public/cases/ucsf-0004/', import.meta.url);
 const reference = new URL('../public/reference/mni152/', import.meta.url);
 

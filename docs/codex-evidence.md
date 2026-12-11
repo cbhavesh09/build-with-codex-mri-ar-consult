@@ -6,7 +6,7 @@
 - Capability and fit. Used Codex chat for scope and architecture decisions, web lookup to check official challenge, deployment, and dataset sources, and workspace editing to preserve the decisions for implementation.
 - Model and reasoning effort. The exact settings used for this work are unknown.
 - Evidence. [Repository instructions](../AGENTS.md), [project plan and acceptance criteria](project-plan.md), and [TCIA MRI and annotation source](https://www.cancerimagingarchive.net/collection/ucsf-pdgm/).
-- Status. Phase 1 documents drafted. Workshop attendance was 2 December 2026 and the submission deadline is 2 January 2027. Codex checked Google's [ARCore supported device list](https://developers.google.com/ar/devices) for the Redmi Note 9 Pro. Exact case and reference assets and physical Android placement results are pending.
+- Status. Workshop attendance was 2 December 2026 and the submission deadline is 2 January 2027. Codex checked Google's [ARCore supported device list](https://developers.google.com/ar/devices) for the Redmi Note 9 Pro. Case provenance and physical Android placement results are documented below.
 
 ## Build and Test
 
@@ -21,7 +21,7 @@
 - Task. Use one synthetic scan-space finding for both its mesh marker and its location on a scan grid.
 - Capability and fit. Codex used workspace editing to share the transform code with the viewer and Node tests to check an axis reflection, axis reordering, and a singular transform.
 - Model and reasoning effort. Unknown.
-- Evidence. [Coordinate mapping](../src/coordinates.ts), [synthetic case](../src/demo-case.ts), and [automated tests](../tests/coordinates.test.ts).
+- Evidence. [Coordinate mapping](../src/coordinates.ts) and [automated tests](../tests/coordinates.test.ts).
 - Verification scope. The tests cover the transform math with synthetic inputs. Real MRI alignment and device interaction remain pending.
 
 ## Automate
@@ -35,7 +35,7 @@
 ## Ship
 
 - Published the synthetic placement prototype from commit `ee31948` to the [public HTTPS preview](https://cbhavesh09.github.io/build-with-codex-mri-ar-consult/) and verified an unauthenticated HTTP 200 response.
-- The annotated MRI release remains pending. See the Android follow-up below for the physical retest.
+- The annotated MRI and in-AR axial preview are live. The Pages check fetched both the viewer bundle and bundled MRI without signing in. [Axial preview deployment](https://github.com/cbhavesh09/build-with-codex-mri-ar-consult/actions/runs/48728712671).
 
 ### Android startup follow-up
 
@@ -195,3 +195,17 @@
 - Capability and fit. Codex reused the WebXR DOM overlay, NiiVue's reoriented voxel grid, and the existing scan-to-mesh mapping. The preview uses the bundled MRI. The prediction picker is available in development builds, and local scan tools sit under a collapsed section.
 - Model and reasoning effort. Unknown.
 - Evidence. The production build and 11 tests passed. Decoding the bundled MRI mapped the finding to slice 108 in the display and produced a 240 × 240 image. The Redmi overlay retest is pending. [AR preview](../src/ar-axial.tsx) · [Axial coordinate test](../tests/mri-case.test.ts) · [Android test steps](../README.md#redmi-note-9-pro-smoke-test).
+
+### Three-plane AR and setup-free CT demo
+
+- Task. Complete the three scan planes in AR and provide a browser and tabletop CT demo that loads without setup files.
+- Capability and fit. Codex extended slice sampling to the coronal and sagittal planes and reused the checksummed CT linker with a generated phantom. The generator uses geometric shapes and reads no source scan. The public MRI demo continues to use the supplied annotation. Research inference remains reproducible through the development workflow.
+- Model and reasoning effort. Unknown.
+- Evidence. The coordinate tests cover shared scan points across planes. The CT bundle test checks the NIfTI header and verifies scan and mesh checksums through the normal CT loader. The new AR controls and phantom still need a physical Redmi pass. [Generator](../scripts/prepare_synthetic_head.py) · [Tests](../tests/mri-case.test.ts) · [Demo steps](../README.md#redmi-note-9-pro-smoke-test).
+
+## Submission links
+
+- [Public repository and commit history](https://github.com/cbhavesh09/build-with-codex-mri-ar-consult)
+- [Codex evidence pack](https://github.com/cbhavesh09/build-with-codex-mri-ar-consult/blob/main/docs/codex-evidence.md)
+- [Live viewer](https://cbhavesh09.github.io/build-with-codex-mri-ar-consult/) and [setup instructions](../README.md#run-locally)
+- The form requires the entrant's name, email, registered Codex account email, workshop date of 2 December 2026, project title, and the links above. [Challenge instructions](https://www.geeksforgeeks.org/build-with-codex-access-code) · [Submission form](https://docs.google.com/forms/d/e/1FAIpQLScmhNGybHj5MBDIqfYy_u_bZWBR7xec9_VbiInaSVbRYESVjg/viewform)

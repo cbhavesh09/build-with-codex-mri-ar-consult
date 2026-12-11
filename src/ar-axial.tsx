@@ -1,16 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { Matrix4, Vector3 } from 'three';
 import type { Point3 } from './coordinates';
-import { axialImage } from './axial-image';
+import { axialImage, slicePlanes, type SlicePlane } from './axial-image';
 import { caseBase } from './mri-case';
 
-async function loadAxialVolume(signal: AbortSignal) {
+async function loadAxialVolume(signal: AbortSignal, source: string | File, modality: 'MRI' | 'CT') {
   const { NVImage } = await import('@niivue/niivue');
-  const response = await fetch(`${caseBase}scan.nii.gz`, { signal });
-  if (!response.ok) throw new Error('Could not download the MRI.');
-  const data = await response.arrayBuffer();
-  const image = await NVImage.loadFromFile({ file: new File([data], 'scan.nii.gz') });
-  if (!image.matRAS || !image.dimsRAS) throw new Error('MRI has no spatial grid.');
+  let file = source;
+  if (typeof file === 'string') {
+    const response = await fetch(file, { signal });
+    if (!response.ok) throw new Error('Could not download the scan.');
+    file = new File([await response.arrayBuffer()], 'scan.nii.gz');
+  }
+  const image = await NVImage.loadFromFile({ file });
+  if (!image.matRAS || !image.dimsRAS) throw new Error('Scan has no spatial grid.');
   const transform = image.matRAS;
   function world(i: number, j: number, k: number) {
     const [x, y, z] = image.vox2mm([i, j, k], transform);
@@ -22,8 +25,8 @@ async function loadAxialVolume(signal: AbortSignal) {
   ).setPosition(origin);
   const values = image.img2RAS();
   const dimensions = image.dimsRAS.slice(1, 4) as [number, number, number];
-  const low = image.cal_min ?? 0;
-  const high = image.cal_max ?? low + 1;
+  const low = modality === 'CT' ? 0 : image.cal_min ?? 0;
+  const high = modality === 'CT' ? 1500 : image.cal_max ?? low + 1;
   return {
     values, dimensions, voxelToScan,
     intensity: {
@@ -33,26 +36,29 @@ async function loadAxialVolume(signal: AbortSignal) {
   };
 }
 
-export function ArAxial({ point, onClose }: { point: Point3; onClose: () => void }) {
+export function ArAxial({ point, onClose, source = `${caseBase}scan.nii.gz`, modality = 'MRI' }: {
+  point: Point3; onClose: () => void; source?: string | File; modality?: 'MRI' | 'CT';
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [volume, setVolume] = useState<Awaited<ReturnType<typeof loadAxialVolume>>>();
-  const [status, setStatus] = useState('Loading MRI…');
+  const [status, setStatus] = useState('Loading scan…');
+  const [plane, setPlane] = useState<SlicePlane>('axial');
   const [index, setIndex] = useState<number>();
 
   useEffect(() => {
     const controller = new AbortController();
-    void loadAxialVolume(controller.signal).then((data) => {
+    void loadAxialVolume(controller.signal, source, modality).then((data) => {
       if (!controller.signal.aborted) setVolume(data);
     }).catch(() => {
-      if (!controller.signal.aborted) setStatus('Could not load the axial MRI.');
+      if (!controller.signal.aborted) setStatus('Could not load the scan.');
     });
     return () => controller.abort();
-  }, []);
+  }, [source, modality]);
 
   useEffect(() => {
     if (!volume || !canvas.current) return;
     const { values, dimensions, voxelToScan, intensity } = volume;
-    const image = axialImage(values, dimensions, voxelToScan, point, intensity);
+    const image = axialImage(values, dimensions, voxelToScan, point, intensity, plane);
     const context = canvas.current.getContext('2d');
     if (!context) {
       setStatus('Axial preview is unavailable on this device.');
@@ -72,17 +78,25 @@ export function ArAxial({ point, onClose }: { point: Point3; onClose: () => void
     context.stroke();
     setIndex(image.index);
     setStatus('');
-  }, [point, volume]);
+  }, [point, volume, plane]);
 
+  const orientation = plane === 'sagittal' ? ['P', 'A'] : ['L', 'R'];
   return (
-    <section className="ar-axial" aria-label="Axial MRI preview">
+    <section className="ar-axial" aria-label={`${modality} slice preview`}>
       <div className="ar-axial-heading">
-        <strong>Axial MRI{index !== undefined && ` · ${index + 1}`}</strong>
-        <button onClick={onClose} aria-label="Close axial MRI preview">×</button>
+        <strong>{modality}{index !== undefined && ` · ${index + 1}`}</strong>
+        <button onClick={onClose} aria-label="Close scan slice preview">×</button>
+      </div>
+      <div className="ar-plane-controls" role="group" aria-label="Scan plane">
+        {(Object.keys(slicePlanes) as SlicePlane[]).map((name) => (
+          <button key={name} aria-label={name} aria-pressed={plane === name} onClick={() => setPlane(name)}>
+            {name.slice(0, 3)}
+          </button>
+        ))}
       </div>
       {status && <p role="status">{status}</p>}
-      <canvas ref={canvas} hidden={!!status} aria-label="Axial MRI with a crosshair at the selected point" />
-      {index !== undefined && <div className="ar-axial-sides" aria-label="Left and right orientation"><span>L</span><span>R</span></div>}
+      <canvas ref={canvas} hidden={!!status} aria-label={`${plane} ${modality} with a crosshair at the selected point`} />
+      {index !== undefined && <div className="ar-axial-sides"><span>{orientation[0]}</span><span>{orientation[1]}</span></div>}
     </section>
   );
 }

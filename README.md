@@ -7,11 +7,12 @@ Explore one annotated brain MRI in interactive 3D, on the original slices, or in
 1. Open the [live demo](https://cbhavesh09.github.io/build-with-codex-mri-ar-consult/) and select **Inspect annotated finding**. The crosshair lands inside the highlighted region in all three MRI planes.
 2. Turn on **Consultation mode** to see the plain-language transcript and select **Read aloud**.
 3. Try **Compare reference brain** for anatomy context. Use **Show inside** to switch between the outer surface and a view that reveals the supplied tumor annotation.
-4. On a supported Android phone, select **View in AR**, place the model, swipe to rotate, and tap the yellow marker. Open the same MRI slices from the AR controls.
+4. On a supported Android phone, select **View in AR**, place the model, swipe to rotate, and tap the yellow marker. Switch among the three MRI planes while the model stays placed.
+5. Choose **Open head CT demo** to explore the synthetic skull and its linked CT slices in 3D or AR.
 
 Use **Consultation summary** after opening the finding to review the sample source, active overlay, and any selected atlas region. **Print or save PDF** opens the browser's print dialog. The viewer does not upload or store the summary.
 
-The demo uses one publicly licensed sample and its existing tumor annotation. It does not upload or diagnose scans.
+The demo uses a publicly licensed MRI with an existing tumor annotation and a generated CT phantom. The viewer is designed for reviewing and explaining findings.
 
 ## Import CT locally
 
@@ -103,7 +104,9 @@ Open the localhost URL printed by Vite. Drag to rotate and scroll or pinch to zo
 
 Use the app's HTTPS URL in Chrome with Google Play Services for AR installed and enabled. Select **View in AR**, allow camera access, aim at a table until the placement ring appears, and tap. Walk around the model and tap empty space to check that it stays put. Use **Reposition** to place it again. Tap the yellow marker and choose **View MRI slices** to return to the linked scan. On browsers without an AR overlay, tapping the marker returns directly to the scan.
 
-On phones with the AR overlay, tap the brain surface or yellow marker to see the corresponding axial slice from the bundled MRI while the brain stays on the table. The cyan crosshair marks the selected point. Tap a different spot to update the slice, or close the preview to clear it. The live demo opens with the bundled case ready to explore. **Advanced local scan tools** contains the optional MRI and CT imports.
+On phones with the AR overlay, tap the brain surface or yellow marker to see the axial slice from the bundled MRI while the brain stays on the table. Use **Axi**, **Cor**, and **Sag** to switch among the axial, coronal, and sagittal views at the same crosshair. Tap a different spot to update the preview, or close it with **×**.
+
+Choose **Open head CT demo** to try the same workflow with a generated CT phantom. Tap the skull in 3D to jump to its CT slices, or tap it in AR to see the scan planes with the model still placed. The phantom comes from [the synthetic generator](scripts/prepare_synthetic_head.py). **Advanced local scan tools** contains optional MRI and CT imports.
 
 The entrant verified placement lock and the marker-to-slices flow on a Redmi Note 9 Pro. The automated suite also checks the bundled scan and segmentation grids and confirms the finding lies inside the supplied mask.
 

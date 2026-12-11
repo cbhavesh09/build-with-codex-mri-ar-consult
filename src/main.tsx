@@ -12,6 +12,7 @@ import { playNarration, stopSpeech } from './speech';
 import { explainRegion } from './narration-text';
 import type { Point3 } from './coordinates';
 import { ArAxial } from './ar-axial';
+import { CtSample } from './ct-sample';
 import { Consultation } from './consultation';
 import { ConsultationSummary } from './consultation-summary';
 import { readBookmark, saveBookmark } from './bookmark';
@@ -401,6 +402,7 @@ function App() {
           }} />
       )}
       <p>Source annotation and MRI from <a href="https://doi.org/10.7937/tcia.bdgf-8v37">UCSF-PDGM via The Cancer Imaging Archive</a> (CC BY 4.0).</p>
+      <CtSample />
       <details className="local-scan-tools">
       <summary>Advanced local scan tools</summary>
       <LocalMri />

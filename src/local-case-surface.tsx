@@ -4,12 +4,15 @@ import type { Point3 } from './coordinates';
 import { readLocalCase, readLocalCt, type LocalCaseFiles } from './local-case';
 import { loadLocalGlb } from './local-surface';
 import { createViewer } from './viewer';
+import { ArAxial } from './ar-axial';
 
 type Props = { files: LocalCaseFiles; onFinding: (point: Point3) => void; ct?: never; ctScan?: never; ctManifest?: never }
-  | { ct: File; ctScan?: File; ctManifest?: File; files?: never; onFinding: (point: Point3) => void };
+  | { ct: File; ctScan?: File; ctManifest?: File; files?: never; onFinding: (point: Point3) => void; sample?: boolean };
 
-export function LocalCaseSurface({ files, onFinding, ct, ctScan, ctManifest }: Props) {
+export function LocalCaseSurface(props: Props) {
+  const { files, onFinding, ct, ctScan, ctManifest } = props;
   const modality = ct ? 'CT' : 'MRI';
+  const title = 'sample' in props && props.sample ? 'Head CT' : `Local ${modality}`;
   const canvas = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLDivElement>(null);
   const viewer = useRef<ReturnType<typeof createViewer>>(null);
@@ -21,6 +24,7 @@ export function LocalCaseSurface({ files, onFinding, ct, ctScan, ctManifest }: P
   const [ready, setReady] = useState(false);
   const [linkedCt, setLinkedCt] = useState(false);
   const [hasCtPoint, setHasCtPoint] = useState(false);
+  const [previewPoint, setPreviewPoint] = useState<Point3>();
   const [linkStatus, setLinkStatus] = useState('');
   const [ar, setAR] = useState<'inactive' | 'placing' | 'placed' | 'selected'>('inactive');
   const drag = useRef<{ id: number; x: number; y: number; moved: boolean }>(null);
@@ -37,6 +41,7 @@ export function LocalCaseSurface({ files, onFinding, ct, ctScan, ctManifest }: P
     setReady(false);
     setLinkedCt(false);
     setHasCtPoint(false);
+    setPreviewPoint(undefined);
     setLinkStatus('');
     async function addSurface(input: File, group: Group, material: MeshStandardMaterial) {
       const model = await loadLocalGlb(input);
@@ -65,12 +70,19 @@ export function LocalCaseSurface({ files, onFinding, ct, ctScan, ctManifest }: P
       if (new Box3().setFromObject(anatomy).isEmpty()) throw new Error('The file contains no visible surface.');
       finding.current = data?.finding ?? null;
       viewer.current = createViewer(canvas.current!, setStatus, () => {
-        if (data) onFindingRef.current?.(data.finding);
-      }, anatomy, data?.marker, overlay.current!, setAR, new Group(), annotation, (point) => {
+        if (data) {
+          setPreviewPoint(data.finding);
+          onFindingRef.current?.(data.finding);
+        }
+      }, anatomy, data?.marker, overlay.current!, (state) => {
+        setAR(state);
+        if (state === 'inactive' || state === 'placing') setPreviewPoint(undefined);
+      }, new Group(), annotation, (point) => {
         if (!ctCoordinates) return;
         const scanPoint = ctCoordinates.toScan([point.x, point.y, point.z]);
         finding.current = scanPoint;
         setHasCtPoint(true);
+        setPreviewPoint(scanPoint);
         onFindingRef.current(scanPoint);
       });
       setReady(true);
@@ -124,13 +136,13 @@ export function LocalCaseSurface({ files, onFinding, ct, ctScan, ctManifest }: P
   }
 
   return (
-    <section aria-label={`Local ${modality} 3D and AR`}>
-      <h3>Local {modality} 3D and AR</h3>
+    <section aria-label={`${title} 3D and AR`}>
+      <h3>{title} 3D and AR</h3>
       <canvas ref={canvas} aria-label={`Interactive ${modality} model`} />
       <p role="status">{status}</p>
       {linkStatus && <p role="status">{linkStatus}</p>}
       <div className="actions">
-        <button disabled={!ready || !supported} onClick={() => void viewer.current?.startAR().catch((error: Error) => setStatus(error.message))}>View local {modality} in AR</button>
+        <button disabled={!ready || !supported} onClick={() => void viewer.current?.startAR().catch((error: Error) => setStatus(error.message))}>View {title.toLowerCase()} in AR</button>
         {!ct && <button disabled={!ready} onClick={() => { if (finding.current) onFinding(finding.current); }}>Inspect local finding</button>}
       </div>
       <div ref={overlay} className="ar-overlay">
@@ -142,6 +154,10 @@ export function LocalCaseSurface({ files, onFinding, ct, ctScan, ctManifest }: P
               event.currentTarget.setPointerCapture(event.pointerId);
             }}
             onPointerMove={move} onPointerUp={release} onLostPointerCapture={() => { drag.current = null; }} />
+        )}
+        {(ar === 'placed' || ar === 'selected') && previewPoint && (ctScan || files) && (
+          <ArAxial point={previewPoint} source={ctScan ?? files?.scan} modality={modality}
+            onClose={() => setPreviewPoint(undefined)} />
         )}
         {ar !== 'inactive' && (
           <section className="ar-panel">
