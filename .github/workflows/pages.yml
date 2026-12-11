@@ -25,8 +25,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.14'
-      - run: python -m pip install nibabel==5.5.0 numpy==2.5.5 pydicom==3.0.2
-      - run: python -m unittest discover -s tests -p 'test_import_ct.py'
+      - run: python -m pip install nibabel==5.5.0 numpy==2.5.5 pydicom==3.0.2 SimpleITK==2.5.8
+      - run: python -m unittest discover -s tests -p 'test_*.py'
       - run: pnpm build
       - name: Publish demo explanation
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

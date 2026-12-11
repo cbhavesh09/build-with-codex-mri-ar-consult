@@ -170,4 +170,12 @@
 - Task. Let the user switch between a current and a prior MRI at the same crosshair position.
 - Capability and fit. Codex reused NiiVue's grid check and volume stack so both scans stay local and share the same viewport. The comparison requires prealigned files. The optional annotation appears only on the current scan.
 - Model and reasoning effort. Unknown.
-- Evidence. [Local MRI walkthrough](../README.md#open-an-mri-locally) and [slice viewer](../src/slices.tsx). Runtime testing on the Redmi is pending.
+- Evidence. [Local MRI walkthrough](../README.md#open-an-mri-locally) and [slice viewer](../src/slices.tsx). The entrant verified current/prior switching on a Redmi Note 9 Pro.
+
+### Automatic local MRI alignment
+
+- Task. Estimate alignment of a prior and current MRI and export the prior on the grid required by the comparison viewer.
+- Capability and fit. Codex verified SimpleITK's transform direction, implemented multi-resolution rigid registration locally, and added tests with a known physical transform and invalid input. The generated prior can be opened by the existing browser viewer.
+- Model and reasoning effort. Unknown.
+- Evidence. [Alignment instructions](../README.md#align-a-prior-mri-automatically), [script](../scripts/align_mri.py), and [registration tests](../tests/test_align_mri.py).
+- Verification. Codex ran the command on a rotated, shifted, and cropped copy of the public sample. The result matched the current grid. Three landmarks were within 0.42 mm of the known transform. This check used simulated motion on one sample. The imported output still needs a phone check.

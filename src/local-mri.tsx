@@ -72,7 +72,9 @@ export function LocalMri() {
         </div>
         <details>
           <summary>Compare with a prior MRI</summary>
-          <p>Choose a prior scan already aligned and resampled to the current scan’s grid.</p>
+          <p>Choose a prior scan on the current scan’s grid. If the scans are unaligned,
+            use the <a href="https://github.com/cbhavesh09/build-with-codex-mri-ar-consult#align-a-prior-mri-automatically">local automatic alignment command</a> first.
+          </p>
           <label>Prior MRI <input name="prior" type="file" accept=".nii,.gz" /></label>
         </details>
         <details>
